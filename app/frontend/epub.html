@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light dark"/>
+    <title>EPUB</title>
+    <script>
+        /* 跟随预览窗的主题；单独打开时退回系统偏好 */
+        (function () {
+            var theme = '';
+            try {
+                var parentTheme = window.parent.document.documentElement.getAttribute('data-theme');
+                if (parentTheme === 'dark' || parentTheme === 'light') theme = parentTheme;
+            } catch (e) {
+                theme = '';
+            }
+            if (!theme) {
+                try {
+                    theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch (e) {
+                    theme = 'light';
+                }
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --paper: #ffffff;
+            --card: #ffffff;
+            --ink: #1d1d1f;
+            --sub: #5c5c62;
+            --msg-ink: #5c5c62;
+            --line: rgba(60, 60, 67, 0.12);
+            --line-strong: rgba(60, 60, 67, 0.2);
+            --fill: rgba(120, 120, 128, 0.12);
+            --accent: #0071e3;
+            --ui: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+            color-scheme: light;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #000000;
+            /* 书页本身仍是白纸，翻页条用深色 */
+            --paper: #ffffff;
+            --card: #1d1d1f;
+            --ink: #f2f2f7;
+            --sub: #b0b0b6;
+            --msg-ink: #5c5c62;
+            --line: rgba(255, 255, 255, 0.12);
+            --line-strong: rgba(255, 255, 255, 0.22);
+            --fill: rgba(120, 120, 128, 0.24);
+            --accent: #0a84ff;
+            color-scheme: dark;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+        }
+
+        body {
+            font: 12px/1.5 var(--ui);
+            color: var(--sub);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 顶部翻页条：36px，和 sheet 的工作表条同高 */
+        #bar {
+            height: 36px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 10px;
+            box-sizing: border-box;
+            border-bottom: 1px solid var(--line);
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+        #bar button {
+            flex: none;
+            width: 28px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--line-strong);
+            border-radius: 7px;
+            background: var(--card);
+            color: var(--ink);
+            font: 500 15px/1 var(--ui);
+            cursor: pointer;
+            transition:
+                background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        #bar button:hover {
+            background: var(--fill);
+        }
+
+        #bar button:active {
+            background: var(--fill);
+            transform: scale(0.94);
+        }
+
+        #bar button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        #loc {
+            flex: 1;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #viewer {
+            position: absolute;
+            top: 36px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--paper);
+        }
+
+        #msg {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            color: var(--msg-ink);
+            font-size: 13px;
+            text-align: center;
+            text-wrap: pretty;
+        }
+
+        #msg[hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<div id="bar">
+    <button id="prev" type="button" title="上一页" aria-label="上一页">‹</button>
+    <span id="loc" aria-live="polite"></span>
+    <button id="next" type="button" title="下一页" aria-label="下一页">›</button>
+</div>
+<div id="viewer"></div>
+<div id="msg" hidden></div>
+<script type="module" src="/src/epub.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.6.25",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:dev": "vite build --minify false --mode development",
+    "build": "vite build --mode production",
+    "preview": "vite preview"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@viz-js/viz": "^3.32.0",
+    "@wailsio/runtime": "3.1.0",
+    "docx-preview": "^0.4.1",
+    "dompurify": "^3.5.1",
+    "epubjs": "^0.3.93",
+    "lottie-web": "^5.13.0",
+    "marked": "^18.4.1",
+    "mermaid": "^12.4.1",
+    "three": "^0.187.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "typescript": "^4.9.3",
+    "vite": "^8.2.4"
+  }
+}

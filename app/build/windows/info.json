@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "0.6.25",
+		"product_version": "0.6.25"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.6.25",
+			"ProductVersion": "0.6.25",
+			"CompanyName": "FIVE59",
+			"FileDescription": "OmniPeek 空格快速预览",
+			"LegalCopyright": "Copyright (c) 2026 FIVE59. Apache-2.0",
+			"ProductName": "OmniPeek",
+			"Comments": "Windows 空格快速预览工具"
+		}
+	}
+}

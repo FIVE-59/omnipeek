@@ -1,0 +1,307 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <meta name="color-scheme" content="light"/>
+    <title>OmniPeek</title>
+    <style>
+        /* 首帧就是浅色，避免打开时闪一下深色 */
+        html, body { margin: 0; padding: 0; height: 100%; background: #DFE3EC; }
+        #app { height: 100%; }
+
+        /* 应用标记 —— 没有文件时，标题栏徽章显示 A「掀角」。
+           徽章本身的颜色和字形是 main.js 按文件类型写的（--op-type / #type-use），
+           这里只在 stage 处于 empty 时把它换成标记，有文件时仍然是类型图标，JS 不动。 */
+        .typebadge > .typeicon,
+        .typebadge > .typemark { grid-area: 1 / 1; }
+
+        /* 纸页占底板 54% × 70%（母版是 51.4% × 67%，小尺寸略放大一点，让缺角更硬） */
+        .typemark { width: 54%; height: 70%; display: none; }
+        .typemark-page { fill: #ffffff; }
+        .typemark-fold { fill: #b9dcff; }
+
+        body:has(#stage[data-view="empty"]) .typebadge {
+            /* L1 徽章：苹果蓝同色系渐变 + 玻璃高光（和设置页 app-icon 同一套语言） */
+            background-color: #0a84ff;
+            background-image: linear-gradient(160deg, #3aa0ff 0%, #0a84ff 46%, #0064d6 100%);
+            box-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.14),
+                0 4px 12px rgba(0, 90, 200, 0.35),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+                inset 0 -3px 7px rgba(0, 40, 120, 0.35);
+        }
+        body:has(#stage[data-view="empty"]) .typebadge > .typeicon { visibility: hidden; }
+        body:has(#stage[data-view="empty"]) .typemark { display: block; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="shell" id="shell">
+        <div class="topbar" style="--wails-draggable: drag">
+            <header class="titlebar" id="titlebar">
+                <span class="typebadge" aria-hidden="true">
+                    <svg class="typeicon" aria-hidden="true" focusable="false">
+                        <use id="type-use" href="#i-file"></use>
+                    </svg>
+                    <!-- 空态的应用标记：A 掀角。viewBox 就是纸页外框（46×60 = 母版 460×600 / 10），
+                         所以 54% × 70% 就是纸页在底板里的占比；折片只留背面浅色，没有渐变和投影。 -->
+                    <svg class="typemark" viewBox="0 0 46 60" aria-hidden="true" focusable="false">
+                        <path class="typemark-page" d="M 6.4 0 H 27 L 46 19 V 53.6 A 6.4 6.4 0 0 1 39.6 60 H 6.4 A 6.4 6.4 0 0 1 0 53.6 V 6.4 A 6.4 6.4 0 0 1 6.4 0 Z"/>
+                        <path class="typemark-fold" d="M 27 0 L 46 19 L 27 19 Z"/>
+                    </svg>
+                </span>
+
+                <div class="titles">
+                    <div class="name" id="name"><span class="name-base" id="name-base">OmniPeek</span><span class="name-ext" id="name-ext"></span></div>
+                    <div class="meta" id="meta">等待预览</div>
+                </div>
+
+                <div class="title-right">
+                    <span class="latency" id="latency" hidden>
+                        <span class="latency-dot" aria-hidden="true"></span>
+                        <span class="latency-value" id="latency-value"></span>
+                    </span>
+                    <button class="iconbtn fsbtn" id="fs" type="button" title="全屏预览（F11）" aria-label="全屏预览" aria-pressed="false">
+                        <svg class="fs-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                            <path class="fs-icon-enter" d="M9.4 2.6h4v4M13.4 2.6 9.2 6.8M6.6 13.4h-4v-4M2.6 13.4 6.8 9.2"/>
+                            <path class="fs-icon-exit" d="M13.4 2.6 9.4 6.6M9.4 3.2v3.4h3.4M2.6 13.4l4-4M6.6 12.8V9.4H3.2"/>
+                        </svg>
+                    </button>
+                    <button class="iconbtn" id="close" type="button" title="关闭预览（Esc 关闭当前标签）" aria-label="关闭预览">
+                        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                            <path d="M2.9 2.9 9.1 9.1M9.1 2.9 2.9 9.1"/>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <nav class="tabbar" id="tabbar" aria-label="已打开的预览" hidden>
+                <span class="tab-count" id="tab-count" aria-hidden="true">
+                    <svg class="tab-count-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <rect x="5.4" y="5.4" width="8.4" height="8.4" rx="1.9"/>
+                        <path d="M2.9 10.6a1.7 1.7 0 0 1-1.7-1.7V3.9a1.7 1.7 0 0 1 1.7-1.7h5a1.7 1.7 0 0 1 1.7 1.7v1.5"/>
+                    </svg>
+                    <span class="tab-count-num" id="tab-count-num">0</span>
+                </span>
+                <div class="tabs">
+                    <div class="tabs-scroll" id="tabs-scroll" role="tablist" aria-orientation="horizontal"></div>
+                </div>
+            </nav>
+        </div>
+
+        <main class="stage" id="stage" data-view="empty" aria-label="预览内容">
+            <div class="view view--empty" id="view-empty">
+                <div class="empty-icon" aria-hidden="true">
+                    <span class="empty-stack">
+                        <!-- 品牌标记：和标题栏徽章同一段「掀角纸页」路径（viewBox 46×60），
+                             垫在键帽后面，掀起的那个角正好露在键帽上方。 -->
+                        <svg class="empty-page" viewBox="0 0 46 60" focusable="false">
+                            <path class="empty-page-body" d="M 6.4 0 H 27 L 46 19 V 53.6 A 6.4 6.4 0 0 1 39.6 60 H 6.4 A 6.4 6.4 0 0 1 0 53.6 V 6.4 A 6.4 6.4 0 0 1 6.4 0 Z"/>
+                            <path class="empty-page-fold" d="M 27 0 L 46 19 L 27 19 Z"/>
+                            <g class="empty-page-text" aria-hidden="true">
+                                <path d="M 12 30 H 34"/>
+                                <path d="M 12 39 H 34"/>
+                                <path d="M 12 48 H 26"/>
+                            </g>
+                        </svg>
+                        <span class="keycap"><span class="keycap-label">空格</span></span>
+                    </span>
+                </div>
+                <h1 class="empty-title">按空格预览</h1>
+                <p class="empty-hint">选中文件，按下空格，即刻呈现。</p>
+            </div>
+
+            <div class="view view--image" id="view-image" hidden>
+                <div class="imgcard">
+                    <div class="imgview" id="imgview">
+                        <img class="photo" id="photo" alt="" draggable="false"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="view view--text" id="view-text" hidden>
+                <div class="textcard" id="textcard">
+                    <div class="gutter" id="gutter" aria-hidden="true">
+                        <div class="gutter-inner" id="gutter-inner"></div>
+                    </div>
+                    <div class="textscroll" id="textscroll" tabindex="0" aria-label="文件内容">
+                        <pre class="code" id="code"></pre>
+                    </div>
+                </div>
+                <!-- 查找条：浮在文本卡片右上角，不占正文排版。
+                     自己吞掉的按键标记在 data-nokeys（main.js 的全局快捷键会跳过它）。 -->
+                <div class="findbar" id="findbar" role="search" aria-label="在文本中查找" data-nokeys hidden>
+                    <svg class="find-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <circle cx="7.1" cy="7.1" r="4.3"/>
+                        <path d="M10.4 10.4 13.5 13.5"/>
+                    </svg>
+                    <input class="find-input" id="find-input" type="search" placeholder="在文本中查找"
+                           autocomplete="off" spellcheck="false" aria-label="查找内容" data-nokeys/>
+                    <span class="find-count" id="find-count" aria-live="polite">0/0</span>
+                    <button class="find-btn" id="find-prev" type="button" aria-label="上一个" title="上一个（Shift+Enter）" data-nokeys>↑</button>
+                    <button class="find-btn" id="find-next" type="button" aria-label="下一个" title="下一个（Enter）" data-nokeys>↓</button>
+                    <button class="find-btn find-btn--close" id="find-close" type="button" aria-label="关闭查找" title="关闭查找（Esc）" data-nokeys>✕</button>
+                </div>
+            </div>
+
+            <div class="view view--blank" id="view-blank" hidden>
+                <span class="blank-icon" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" focusable="false"><use href="#i-file"></use></svg>
+                </span>
+                <h1 class="blank-title">空文件</h1>
+                <p class="blank-hint" id="blank-hint">这个文件本身是 0 字节，没有内容可显示。</p>
+            </div>
+
+            <div class="view view--folder" id="view-folder" hidden>
+                <div class="foldercard">
+                    <div class="folderhead">
+                        <h1 class="foldertitle" id="folder-title">文件夹</h1>
+                        <span class="foldercount" id="folder-count"></span>
+                    </div>
+                    <div class="folderlist" id="folder-list" role="listbox" aria-labelledby="folder-title" tabindex="0"></div>
+                    <div class="folderempty" id="folder-empty" hidden>
+                        <span class="fempty-icon" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" focusable="false"><use href="#i-folder"></use></svg>
+                        </span>
+                        <p class="fempty-title">空文件夹</p>
+                        <p class="fempty-hint">这里还没有东西。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="view view--sqlite" id="view-sqlite" hidden>
+                <div class="sheetcard">
+                    <div class="sheethead">
+                        <div class="sheettabs" id="sqlite-tables" role="tablist" aria-label="数据库表"></div>
+                        <span class="sheetmeta" id="sqlite-meta"></span>
+                    </div>
+                    <div class="sheetwrap" id="sqlite-scroll" aria-label="表格内容">
+                        <table class="grid">
+                            <thead id="sqlite-head"></thead>
+                            <tbody id="sqlite-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="view view--font" id="view-font" hidden>
+                <div class="fontcard">
+                    <div class="fonthead">
+                        <div class="fontname" id="font-name"></div>
+                        <div class="fontmeta" id="font-meta"></div>
+                    </div>
+                    <div class="fontbody" id="font-body">
+                        <div class="fontsample fontsample--hero" id="font-hero">永字八法 Aa Bb Cc 123</div>
+                        <div class="fontsample" id="font-latin">The quick brown fox jumps over the lazy dog. 0123456789</div>
+                        <div class="fontsample fontsample--punct" id="font-punct">，。；：！？（）【】《》、…—·  .,;:!?()[]</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="view view--embed" id="view-embed" hidden>
+                <div class="embed-host" id="embed-host"></div>
+            </div>
+
+            <div class="view view--note" id="view-error" hidden>
+                <div class="note" role="group" aria-labelledby="err-title">
+                    <div class="note-head">
+                        <span class="note-mark" aria-hidden="true">!</span>
+                        <h2 class="note-title" id="err-title">这个文件暂时没能预览</h2>
+                    </div>
+                    <p class="note-reason" id="err-reason"></p>
+                    <p class="note-advice" id="err-advice">按 Ctrl+O 用默认程序打开，或换一个文件再试。</p>
+                </div>
+            </div>
+
+            <div class="skeleton" id="skeleton" hidden aria-hidden="true"></div>
+        </main>
+
+        <footer class="toolbar" aria-label="状态与缩放" style="--wails-draggable: drag">
+            <div class="keys" id="keys" role="group" aria-label="快捷键">
+                <kbd>Esc</kbd><span class="key-label">关闭标签</span>
+                <span class="key-div" aria-hidden="true"></span>
+                <kbd>Ctrl</kbd><kbd>Tab</kbd><span class="key-label">切换</span>
+            </div>
+            <div class="spacer"></div>
+
+            <div class="zoomctl" id="zoombar" hidden>
+                <div class="zoomseg" role="group" aria-label="缩放">
+                    <button class="segbtn" id="zoom-out" type="button" title="缩小（Ctrl+−）" aria-label="缩小">−</button>
+                    <button class="segbtn segbtn--value" id="zoom-pct" type="button" title="回到 100%（Ctrl+1）" aria-label="缩放比例，点击回到 100%">100%</button>
+                    <button class="segbtn" id="zoom-in" type="button" title="放大（Ctrl++）" aria-label="放大">+</button>
+                </div>
+                <button class="pillbtn" id="zoom-fit" type="button" title="适应窗口（Ctrl+0）" aria-label="适应窗口">适应</button>
+            </div>
+
+            <div class="filesize" id="size"></div>
+
+            <button class="toolbtn" id="theme" type="button" title="切换深色外观" aria-label="切换深色外观">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <use id="theme-use" href="#i-moon"></use>
+                </svg>
+            </button>
+        </footer>
+
+        <p class="sr" id="live" aria-live="polite"></p>
+    </div>
+</div>
+
+<svg class="symbols" aria-hidden="true" focusable="false">
+    <symbol id="i-image" viewBox="0 0 16 16">
+        <rect x="2" y="2.6" width="12" height="10.8" rx="2"/>
+        <circle cx="5.9" cy="6.2" r="1.1"/>
+        <path d="M2.7 11.5 6.4 8l2.5 2.3 2.1-1.8 2.4 2.1"/>
+    </symbol>
+    <symbol id="i-text" viewBox="0 0 16 16">
+        <path d="M3 4.2h10M3 8h10M3 11.8h6.4"/>
+    </symbol>
+    <symbol id="i-doc" viewBox="0 0 16 16">
+        <path d="M4 2.5h5.2L12 5.4v8.1H4z"/>
+        <path d="M9 2.6v3h3"/>
+        <path d="M5.8 9.2h4.4M5.8 11.4h3"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 16 16">
+        <rect x="2.5" y="3" width="11" height="10" rx="1.6"/>
+        <path d="M2.6 6.6h10.8M2.6 9.8h10.8M6.2 3v10"/>
+    </symbol>
+    <symbol id="i-media" viewBox="0 0 16 16">
+        <rect x="2" y="3.5" width="12" height="9" rx="2"/>
+        <path d="M6.9 6.4 10.5 8l-3.6 1.6z"/>
+    </symbol>
+    <symbol id="i-video" viewBox="0 0 16 16">
+        <rect x="2" y="3.6" width="12" height="8.8" rx="2"/>
+        <path d="M6.6 6.1 10 8l-3.4 1.9z"/>
+    </symbol>
+    <symbol id="i-audio" viewBox="0 0 16 16">
+        <path d="M7.2 11.4V3.9l4.6-1v7.4"/>
+        <circle cx="5.7" cy="11.6" r="1.5"/>
+        <circle cx="10.3" cy="10.4" r="1.5"/>
+    </symbol>
+    <symbol id="i-box" viewBox="0 0 16 16">
+        <path d="M2.6 5.2 8 2.5l5.4 2.7v5.6L8 13.5l-5.4-2.7z"/>
+        <path d="M2.8 5.3 8 8l5.2-2.7M8 8v5.4"/>
+    </symbol>
+    <symbol id="i-font" viewBox="0 0 16 16">
+        <path d="M3.2 12.4 6.6 3.6h1.2l3.4 8.8"/>
+        <path d="M4.6 9.4h5.2"/>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 16 16">
+        <path d="M2.4 4.4h4l1.3 1.6h5.9v6.6H2.4z"/>
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 16 16">
+        <path d="M4 2.5h5.2L12 5.4v8.1H4z"/>
+        <path d="M9 2.6v3h3"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="3.1"/>
+        <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16">
+        <path d="M13.2 9.5A5.5 5.5 0 0 1 6.5 2.8a5.6 5.6 0 1 0 6.7 6.7z"/>
+    </symbol>
+</svg>
+
+<script src="./src/main.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,1498 @@
+/* OmniPeek 预览浮层 · 内容视图：空态、图片、文本、文件夹、网格、字体、错误、骨架
+   内容一律是浮在画布上的卡片：14px 圆角 + 发丝边 + 近远两层阴影 */
+
+.view {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.view.is-in {
+  animation: view-in 200ms var(--op-spring) both;
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 空态 */
+
+.view--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
+}
+
+/* E 苹果风空态：单一精致文档主体 + 一抹同色系淡蓝打光 */
+.empty-icon {
+  position: relative;
+  width: 118px;
+  height: 148px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 34px;
+}
+
+.empty-icon::before {
+  content: "";
+  position: absolute;
+  inset: -120px -180px;
+  border-radius: 50%;
+  background: radial-gradient(
+    50% 46% at 50% 44%,
+    rgba(0, 113, 227, 0.1) 0%,
+    rgba(0, 113, 227, 0.04) 42%,
+    rgba(0, 113, 227, 0) 74%
+  );
+}
+
+html[data-theme="dark"] .empty-icon::before {
+  background: radial-gradient(
+    50% 46% at 50% 44%,
+    rgba(41, 151, 255, 0.16) 0%,
+    rgba(41, 151, 255, 0.06) 42%,
+    rgba(41, 151, 255, 0) 74%
+  );
+}
+
+/* E 单一主体：一张直立的精致文档，不再叠纸 */
+.empty-stack {
+  position: relative;
+  width: 118px;
+  height: 148px;
+}
+
+/* 叠纸已删，仅保留一枚很淡的落地椭圆影 */
+.empty-stack::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -2px;
+  height: 22px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0) 72%);
+}
+
+html[data-theme="dark"] .empty-stack::after {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 72%);
+}
+
+.empty-page {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: visible;
+  /* E 产品级柔影：近处小、远处大 */
+  filter: drop-shadow(0 26px 46px rgba(18, 32, 68, 0.2)) drop-shadow(0 9px 18px rgba(18, 32, 68, 0.12));
+}
+
+html[data-theme="dark"] .empty-page {
+  filter: drop-shadow(0 26px 50px rgba(0, 0, 0, 0.85)) drop-shadow(0 9px 20px rgba(0, 0, 0, 0.6));
+}
+
+.empty-page-body {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.08);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.empty-page-fold {
+  fill: #e2ebf6;
+  stroke: rgba(0, 0, 0, 0.06);
+  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 文档上的三根示意文字线（E 设计稿语言） */
+.empty-page-text path {
+  fill: none;
+  stroke: #e6e9f0;
+  stroke-width: 4px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+html[data-theme="dark"] .empty-page-text path {
+  stroke: #333336;
+}
+
+html[data-theme="dark"] .empty-page-body {
+  fill: #262628;
+  stroke: rgba(255, 255, 255, 0.11);
+}
+
+html[data-theme="dark"] .empty-page-fold {
+  fill: #33353c;
+  stroke: rgba(255, 255, 255, 0.09);
+}
+
+/* E 胶囊键帽：白底细边的小药丸，挂在文档右下角 */
+.keycap {
+  position: absolute;
+  right: -18px;
+  bottom: 6px;
+  z-index: 2;
+  height: 34px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 8px 18px rgba(18, 32, 68, 0.12);
+}
+
+html[data-theme="dark"] .keycap {
+  background: #1c1c1e;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+/* 空态出现时，键帽像被按了一下：一次就够，不循环 */
+.view--empty.is-in .keycap {
+  animation: keycap-press 780ms var(--op-spring) 380ms both;
+}
+
+@keyframes keycap-press {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  42% {
+    transform: translateY(2px);
+  }
+}
+
+.keycap-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--op-text);
+}
+
+/* E 大字排版：标题即主角 */
+.empty-title {
+  margin: 0 0 10px;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--op-text);
+}
+
+.empty-hint {
+  max-width: 420px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--op-text-3);
+  text-wrap: pretty;
+}
+
+/* ---------------------------------------------------------------- 空文件 */
+
+/* 0 字节文件：中性空态，不是错误，也不是正文 */
+.view--blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
+}
+
+/* 空文件 / 空文件夹：一块浮起来的小图标卡片，和正文卡片同一种材质 */
+.blank-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  color: var(--op-text-3);
+}
+
+.blank-icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blank-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  color: var(--op-text-2);
+}
+
+.blank-hint {
+  max-width: 320px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--op-text-3);
+  text-wrap: pretty;
+}
+
+/* ---------------------------------------------------------------- 图片 */
+
+/* 卡片本身贴齐画布安全区，阴影溢出到卡片之间的缝里 */
+.view--image {
+  padding: 0;
+}
+
+.imgcard {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+}
+
+/* 图片底：极淡灰，没有网格 */
+.imgview {
+  --wails-draggable: no-drag;
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-image);
+  background: var(--op-surface-2);
+  box-shadow: var(--op-img-inset);
+  touch-action: none;
+}
+
+.imgview.is-pannable {
+  cursor: grab;
+}
+
+.imgview.is-dragging {
+  cursor: grabbing;
+}
+
+/* 只动 transform：不改宽高，不触发重排 */
+.photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%)
+    translate(var(--pan-x, 0px), var(--pan-y, 0px))
+    scale(var(--zoom, 1));
+  transform-origin: 50% 50%;
+  transition: transform var(--op-dur) var(--op-spring);
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* 只在真正拖动时升级图层，平时不占显存 */
+.imgview.is-dragging .photo {
+  will-change: transform;
+}
+
+.imgview.is-dragging .photo,
+.imgview.no-anim .photo {
+  transition: none;
+}
+
+.view--image.is-in .photo {
+  animation: photo-in 160ms ease-out both;
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- 文本 */
+
+.view--text {
+  padding: 0;
+}
+
+.textcard {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  overflow: hidden;
+  --code-fs: 13px;
+  --code-lh: 20px;
+}
+
+.gutter {
+  flex: none;
+  width: 48px;
+  min-width: 48px;
+  padding: 16px 10px 24px 14px;
+  overflow: hidden;
+  border-right: 0.5px solid var(--op-sep);
+  background: var(--op-surface-2);
+  font-family: var(--op-mono);
+  font-size: calc(var(--code-fs) * 0.85);
+  line-height: var(--code-lh);
+  text-align: right;
+  color: var(--op-text-3);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.gutter-inner {
+  white-space: pre;
+}
+
+.textscroll {
+  --wails-draggable: no-drag;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 16px 20px 24px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  cursor: text;
+}
+
+.textscroll:focus-visible {
+  outline: 2px solid var(--op-focus);
+  outline-offset: -3px;
+}
+
+.code {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  font-family: var(--op-mono);
+  font-size: var(--code-fs);
+  line-height: var(--code-lh);
+  letter-spacing: 0;
+  white-space: pre;
+  tab-size: 4;
+  color: var(--op-text);
+  user-select: text;
+  caret-color: var(--op-accent);
+}
+
+.code::selection,
+.code ::selection {
+  background: rgba(0, 113, 227, 0.2);
+  color: var(--op-text);
+}
+
+/* ---------------------------------------------------------------- 查找条 */
+
+/* 浮在文本卡片右上角：absolute 于 #view-text，不占一行、不推动正文，
+   也不压左边 48px 的行号槽（底部缩放条在工具条里，天然不冲突） */
+.findbar {
+  --wails-draggable: no-drag;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 292px;
+  max-width: calc(100% - 24px);
+  height: 32px;
+  padding: 0 5px 0 9px;
+  border-radius: var(--radius-ctl);
+  /* 浅色是白卡片；深色用 --op-chip（#2c2c2e），比正文底 #1c1c1e 亮一档，
+     这样浮起来的那层才看得出来 */
+  background: var(--op-chip);
+  /* 轻阴影：近处一条、远处一层；深色单独加深，混在一个变量里，
+     焦点态追加一圈强调色时也不用重写整套 */
+  --find-lift: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 0.5px var(--op-hair), var(--find-lift);
+  color: var(--op-text-2);
+}
+
+html[data-theme="dark"] .findbar {
+  --find-lift: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* 只有输入框拿到焦点时整条才亮一圈；按到按钮时各自有焦点环，不再套两圈 */
+.findbar:has(#find-input:focus) {
+  box-shadow:
+    0 0 0 2px var(--op-accent-soft),
+    0 0 0 0.5px var(--op-hair),
+    var(--find-lift);
+}
+
+.findbar:not([hidden]) {
+  animation: findbar-in 140ms var(--op-ease) both;
+}
+
+@keyframes findbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.find-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  color: var(--op-text-3);
+}
+
+.find-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--op-text);
+  caret-color: var(--op-accent);
+  user-select: text;
+  /* 失焦时长查询用省略号收尾，不要硬切在半个字上 */
+  text-overflow: ellipsis;
+}
+
+.find-input:focus {
+  outline: none;
+}
+
+.find-input::placeholder {
+  color: var(--op-text-3);
+  opacity: 1;
+}
+
+/* 自带一个 ✕，系统那个搜索清除圆叉不要 */
+.find-input::-webkit-search-cancel-button,
+.find-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.find-count {
+  flex: none;
+  min-width: 34px;
+  text-align: right;
+  font-family: var(--op-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--op-text-3);
+  user-select: none;
+}
+
+/* 0 条命中时 JS 给 .findbar 挂 is-none，数字转成提醒色 */
+.findbar.is-none .find-count {
+  color: var(--op-mid);
+}
+
+.find-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--op-text-2);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--op-fast) var(--op-spring),
+    color var(--op-fast) var(--op-spring),
+    transform var(--op-fast) var(--op-spring);
+}
+
+.find-btn:hover {
+  background: var(--op-fill);
+  color: var(--op-text);
+}
+
+.find-btn:active {
+  background: var(--op-fill-strong);
+  transform: scale(0.9);
+}
+
+.find-btn:focus-visible {
+  outline: 2px solid var(--op-focus);
+  outline-offset: -2px;
+}
+
+.find-btn:disabled,
+.find-btn:disabled:hover {
+  background: transparent;
+  color: var(--op-text-3);
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+
+.find-btn--close {
+  margin-left: 2px;
+  font-size: 11px;
+  color: var(--op-text-3);
+}
+
+.find-btn--close:hover {
+  color: var(--op-text);
+}
+
+/* ::highlight() 只能出现在样式表顶层，也不好在选择器前挂祖先，
+   所以深色不是另写一条 ::highlight，而是换掉它读的自定义属性 */
+:root {
+  --find-hit: rgba(255, 204, 0, 0.45);
+  --find-hit-current: rgba(255, 149, 0, 0.75);
+}
+
+html[data-theme="dark"] {
+  --find-hit: rgba(255, 214, 10, 0.35);
+  --find-hit-current: rgba(255, 159, 10, 0.8);
+}
+
+::highlight(omnipk-find) {
+  background-color: var(--find-hit);
+  color: inherit;
+}
+
+::highlight(omnipk-find-current) {
+  background-color: var(--find-hit-current);
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------- 文件夹 */
+
+.view--folder {
+  padding: 0;
+}
+
+.foldercard {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  overflow: hidden;
+}
+
+.folderhead {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 13px 16px 12px;
+  box-shadow: inset 0 -0.5px 0 var(--op-sep);
+}
+
+.foldertitle {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+  letter-spacing: -0.015em;
+  color: var(--op-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 表头计数：往后退一档，只做说明，不跟标题抢 */
+.foldercount {
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--op-text-3);
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 长列表：锁定布局与绘制范围，滚动时不连带整张卡片重排重绘 */
+.folderlist {
+  --wails-draggable: no-drag;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  contain: layout paint;
+  outline: none;
+}
+
+/* 键盘焦点落在列表本身：内侧一圈淡蓝，不跟选中行的蓝底抢戏 */
+.folderlist:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--op-accent-soft-2);
+}
+
+/* 一行一个文件：46 高，图标 + 名字 + 右侧信息，发丝分隔从图标后起 */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 46px;
+  padding: 0 16px;
+  cursor: pointer;
+  color: var(--op-text);
+  transition: background-color var(--op-fast) var(--op-spring);
+  /* 固定行高，配合 content-visibility 把屏幕外的行直接跳过 */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
+}
+
+.row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 49px;
+  right: 0;
+  height: 0.5px;
+  background: var(--op-sep);
+}
+
+/* 悬浮：淡底 + 2px 蓝条（比选中那根更淡），指示「这一行是活的」 */
+.row:hover {
+  background: var(--op-fill-soft);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--op-accent) 45%, transparent);
+}
+
+/* 键盘选中：浅蓝底 + 左侧 3px 蓝条，和纯 hover 一眼区分 */
+.row.is-sel {
+  background: var(--op-accent-soft);
+  box-shadow: inset 3px 0 0 var(--op-accent);
+}
+
+.row.is-sel:hover {
+  background: var(--op-accent-soft-2);
+  box-shadow: inset 3px 0 0 var(--op-accent);
+}
+
+.row:not(.is-sel):active {
+  background: var(--op-fill);
+}
+
+/* 类型图标：22px 小圆角方块，浅底 + 同色描边，图标本身就是那一枚类型色 */
+.ficon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--c-soft, var(--op-fill-soft));
+  background: color-mix(in srgb, var(--c, var(--op-type)) 14%, transparent);
+  box-shadow:
+    inset 0 0 0 0.5px var(--c-soft-line, var(--op-hair-soft)),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--c, var(--op-type)) 30%, transparent);
+}
+
+.ficon svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--c, var(--op-type));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右侧信息：大小和日期各占一列右对齐，纵向扫下来是一根直线 */
+.fmeta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--op-text-3);
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fsize {
+  min-width: 54px;
+  text-align: right;
+}
+
+.fdate {
+  min-width: 104px;
+  text-align: right;
+}
+
+.fchev {
+  flex: none;
+  width: 8px;
+  height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--op-text-3);
+  opacity: 0.75;
+}
+
+/* 文件行的占位：只占宽度不显形 */
+.fchev.is-none {
+  opacity: 0;
+}
+
+.fchev svg {
+  width: 8px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 空文件夹 */
+.folderempty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+}
+
+.fempty-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  color: var(--op-text-3);
+}
+
+.fempty-icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fempty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--op-text-2);
+}
+
+.fempty-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--op-text-3);
+}
+
+/* 列表被后端上限截断时的说明行 */
+.foldermore {
+  padding: 14px 16px 16px;
+  border-top: 0.5px solid var(--op-sep);
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--op-text-2);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* ---------------------------------------------------------------- 错误 / 提示 */
+
+.view--note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.note {
+  width: 100%;
+  max-width: 440px;
+  padding: 22px 24px;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+/* 提醒标记：一枚带同色描边的圆角底，比裸感叹号更像一枚徽章 */
+.note-mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-ctl);
+  background: var(--op-warn-bg);
+  box-shadow: inset 0 0 0 0.5px rgba(178, 80, 0, 0.22);
+  font-family: var(--op-ui);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--op-warn);
+}
+
+html[data-theme="dark"] .note-mark {
+  box-shadow: inset 0 0 0 0.5px rgba(255, 179, 64, 0.3);
+}
+
+.note-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 22px;
+  letter-spacing: -0.018em;
+  color: var(--op-text);
+}
+
+.note-reason {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--op-text-2);
+  overflow-wrap: anywhere;
+}
+
+.note-advice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--op-text-3);
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- 骨架 */
+
+.skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 160ms var(--op-spring);
+}
+
+.skeleton.is-on {
+  opacity: 1;
+}
+
+.sk {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--op-sk);
+}
+
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.42) 44%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(255, 255, 255, 0.42) 56%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  transform: translateX(-100%);
+  animation: sk-sweep 1.7s cubic-bezier(0.35, 0, 0.3, 1) infinite;
+}
+
+html[data-theme="dark"] .sk::after {
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.05) 44%,
+    rgba(255, 255, 255, 0.075) 50%,
+    rgba(255, 255, 255, 0.05) 56%,
+    rgba(255, 255, 255, 0) 70%
+  );
+}
+
+@keyframes sk-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 图片骨架：白卡片里一块浅灰，落位后和真实卡片一致 */
+.skel-image {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+}
+
+.skel-image .sk {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-image);
+}
+
+/* 文本骨架：白卡片 + 左侧行号留白 + 淡灰条 */
+.skel-text {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 24px 64px;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  overflow: hidden;
+}
+
+.skel-text .sk {
+  flex: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.skel-text .sk-head {
+  width: 32%;
+  height: 14px;
+  margin-bottom: 8px;
+  border-radius: 5px;
+}
+
+.skel-plain {
+  width: min(360px, 80%);
+}
+
+.skel-plain .sk {
+  width: 100%;
+  height: 136px;
+  border-radius: var(--radius-card);
+}
+
+/* ---------------------------------------------------------------- 内嵌查看器：PDF / HTML / 视频音频 / docx / xlsx / EPUB / 3D */
+
+.view--embed {
+  padding: 0;
+}
+
+/* 内嵌页自己就是一整张卡片：只收圆角，不再叠阴影（页面内部有自己的卡片） */
+.embed-host {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--op-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html[data-theme="dark"] .embed-host {
+  background: var(--op-surface);
+}
+
+.embed-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+/* 深色下先在 iframe 里垫一层深底，避免内嵌页加载完成前闪一下白 */
+html[data-theme="dark"] .embed-frame {
+  background: #1c1c1e;
+}
+
+.embed-video {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-image);
+  background: #000;
+  outline: none;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.28);
+}
+
+.embed-audio {
+  width: min(520px, 78%);
+  outline: none;
+}
+
+/* 键盘 Tab 进入内嵌页时给一道可见的边框，别让焦点凭空消失 */
+.embed-frame:focus-visible,
+.embed-video:focus-visible,
+.embed-audio:focus-visible {
+  outline: 2px solid var(--op-focus);
+  outline-offset: -2px;
+}
+
+/* ---------------------------------------------------------------- 数据库 / CSV 网格 */
+
+.view--sqlite {
+  padding: 0;
+}
+
+.sheetcard {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  overflow: hidden;
+}
+
+.sheethead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  box-shadow: inset 0 -0.5px 0 var(--op-sep);
+}
+
+.sheettabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  padding: 1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.sheettabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sheettab {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--op-fill);
+  color: var(--op-text-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--op-fast) var(--op-spring),
+    border-color var(--op-fast) var(--op-spring),
+    color var(--op-fast) var(--op-spring);
+}
+
+.sheettab:hover {
+  background: var(--op-fill-strong);
+  color: var(--op-text);
+}
+
+.sheettab:active {
+  background: var(--op-fill-strong);
+}
+
+.sheettab:focus-visible {
+  outline: 2px solid var(--op-focus);
+  outline-offset: 1px;
+}
+
+.sheettab.on {
+  background: var(--op-surface);
+  border-color: var(--op-accent);
+  color: var(--op-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.sheettab.on:hover {
+  background: var(--op-surface);
+}
+
+.sheettab-n {
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--op-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheetmeta {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--op-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 网格滚动区：横竖都能滚，表头吸顶，滚动时不重算锚点 */
+.sheetwrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+
+table.grid {
+  /* sticky 表头要求 separate：collapse 下滚动时边框会被一起滚走 */
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+  font-size: 12px;
+}
+
+table.grid th,
+table.grid td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--op-sep);
+  text-align: left;
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+table.grid th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--op-surface);
+  box-shadow: inset 0 -1px 0 var(--op-sep-strong);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--op-text-2);
+}
+
+table.grid tbody td {
+  color: var(--op-text);
+  font-variant-numeric: tabular-nums;
+}
+
+table.grid tbody tr:nth-child(even) td {
+  background: var(--op-surface-2);
+}
+
+/* 横向扫一行时有个落点，宽表更好跟 */
+table.grid tbody tr:hover td {
+  background: var(--op-fill);
+}
+
+table.grid td.is-null {
+  color: var(--op-text-3);
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------- 字体样张 */
+
+.view--font {
+  padding: 0;
+}
+
+.fontcard {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  background: var(--op-surface);
+  box-shadow: var(--op-card-shadow), var(--op-card-hi);
+  overflow: hidden;
+}
+
+.fonthead {
+  flex: none;
+  padding: 12px 16px;
+  box-shadow: inset 0 -0.5px 0 var(--op-sep);
+}
+
+.fontname {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--op-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fontmeta {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--op-text-2);
+}
+
+.fontbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 20px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fontsample {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--op-text);
+}
+
+.fontsample--hero {
+  font-size: 40px;
+  letter-spacing: -0.01em;
+}
+
+.fontsample--punct {
+  font-size: 20px;
+}
+
+/* ---------------------------------------------------------------- 断点 */
+
+@media (max-width: 559px) {
+  .imgcard {
+    padding: 6px;
+  }
+
+  .sheethead {
+    padding: 8px 10px;
+  }
+
+  .note {
+    padding: 18px 18px;
+  }
+
+  .empty-icon {
+    margin-bottom: 0;
+  }
+
+  .fontsample--hero {
+    font-size: 32px;
+  }
+
+  /* 窗口 560 左右时卡片只剩 ~536，收窄到 264 也还在右半边，不会顶到行号槽 */
+  .findbar {
+    top: 8px;
+    right: 8px;
+    width: 264px;
+    max-width: calc(100% - 16px);
+    padding-left: 8px;
+  }
+
+  .find-count {
+    min-width: 30px;
+    font-size: 11px;
+  }
+}
+
+/* 再窄一档：计数和图标一起让位，输入框优先 */
+@media (max-width: 459px) {
+  .findbar {
+    width: 208px;
+    gap: 2px;
+  }
+
+  .find-count {
+    min-width: 0;
+    font-size: 10.5px;
+  }
+}
+
+/* 再窄一点就只留大小，日期让位给文件名 */
+@media (max-width: 520px) {
+  .row {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .row + .row::before {
+    left: 42px;
+  }
+
+  .fdate {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 降低动态 */
+
+@media (prefers-reduced-motion: reduce) {
+  .view.is-in,
+  .view--image.is-in .photo,
+  .view--empty.is-in .keycap {
+    animation: none !important;
+  }
+
+  .sk::after {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  .photo {
+    transition: none !important;
+  }
+
+  .findbar,
+  .findbar:not([hidden]) {
+    animation: none !important;
+  }
+
+  .find-btn {
+    transition: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- 语法高亮（Chroma 类名） */
+
+:root {
+  --hl-comment: #6a737d;
+  --hl-keyword: #d73a49;
+  --hl-string: #032f62;
+  --hl-number: #005cc5;
+  --hl-fn: #6f42c1;
+  --hl-type: #22863a;
+}
+
+html[data-theme="dark"] {
+  --hl-comment: #8b949e;
+  --hl-keyword: #ff7b72;
+  --hl-string: #a5d6ff;
+  --hl-number: #79c0ff;
+  --hl-fn: #d2a8ff;
+  --hl-type: #7ee787;
+}
+
+#code .c, #code .c1, #code .cm, #code .cs, #code .ch, #code .cp, #code .cpf {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+
+#code .k, #code .kc, #code .kd, #code .kn, #code .kp, #code .kr, #code .kt, #code .ow {
+  color: var(--hl-keyword);
+  font-weight: 600;
+}
+
+#code .s, #code .s1, #code .s2, #code .sb, #code .sc, #code .sd, #code .se, #code .sh,
+#code .si, #code .sx, #code .sr, #code .ss, #code .sa, #code .dl {
+  color: var(--hl-string);
+}
+
+#code .m, #code .mf, #code .mh, #code .mi, #code .il, #code .mo, #code .mb {
+  color: var(--hl-number);
+}
+
+#code .nf, #code .fm {
+  color: var(--hl-fn);
+}
+
+#code .nc, #code .nn, #code .ne, #code .no, #code .na, #code .nt, #code .nb, #code .bp,
+#code .nv, #code .vc, #code .vg, #code .vi {
+  color: var(--hl-type);
+}
+
+#code .err {
+  color: #d70015;
+  text-decoration: underline wavy;
+}

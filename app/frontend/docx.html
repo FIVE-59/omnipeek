@@ -1,0 +1,590 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light dark"/>
+    <title>DOCX</title>
+    <script>
+        /* 跟随预览窗的主题；单独打开时退回系统偏好 */
+        (function () {
+            var theme = '';
+            try {
+                var parentTheme = window.parent.document.documentElement.getAttribute('data-theme');
+                if (parentTheme === 'dark' || parentTheme === 'light') theme = parentTheme;
+            } catch (e) {
+                theme = '';
+            }
+            if (!theme) {
+                try {
+                    theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch (e) {
+                    theme = 'light';
+                }
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --paper: #ffffff;
+            --card: #ffffff;
+            --ink: #1d1d1f;
+            --sub: #5c5c62;
+            --line: rgba(60, 60, 67, 0.12);
+            --line-strong: rgba(60, 60, 67, 0.2);
+            --fill: rgba(120, 120, 128, 0.12);
+            --accent: #0071e3;
+            --accent-soft: rgba(0, 113, 227, 0.12);
+            --accent-line: rgba(0, 113, 227, 0.32);
+            --scroll: rgba(60, 60, 67, 0.26);
+            --radius: 18px;
+            --nav-w: 160px;
+            --nav-w-rail: 40px;
+            --ui: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+            color-scheme: light;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #000000;
+            --card: #1d1d1f;
+            --ink: #f2f2f7;
+            --sub: #b0b0b6;
+            --line: rgba(255, 255, 255, 0.12);
+            --line-strong: rgba(255, 255, 255, 0.2);
+            --fill: rgba(120, 120, 128, 0.28);
+            --accent: #0a84ff;
+            --accent-soft: rgba(10, 132, 255, 0.18);
+            --accent-line: rgba(10, 132, 255, 0.4);
+            --scroll: rgba(235, 235, 245, 0.28);
+            color-scheme: dark;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+        }
+
+        body {
+            font: 13px/1.5 var(--ui);
+            color: var(--sub);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- 外壳：侧栏 + 内容 ---------- */
+
+        .docx-shell {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+            height: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* ---------- 左侧页面导航 ---------- */
+
+        .docx-nav {
+            position: relative;
+            flex: none;
+            width: var(--nav-w);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border-radius: var(--radius);
+            background: var(--card);
+            box-shadow:
+                0 0 0 0.5px var(--line),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 1px 2px rgba(0, 0, 0, 0.05),
+                0 2px 6px rgba(0, 0, 0, 0.06),
+                0 18px 48px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: width 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+
+        /* 拖拽调宽中：关掉宽度过渡，跟手 */
+        .docx-nav.is-dragging {
+            transition: none;
+        }
+
+        /* 右缘拖拽手柄：透明热区 + 悬停/拖拽时显示竖条 */
+        .docx-nav-resizer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            z-index: 3;
+            width: 7px;
+            height: 100%;
+            cursor: col-resize;
+        }
+
+        .docx-nav-resizer::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 2px;
+            bottom: 0;
+            width: 3px;
+            border-radius: 2px;
+            background: transparent;
+            transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .docx-nav-resizer:hover::after,
+        .docx-nav.is-dragging .docx-nav-resizer::after {
+            background: var(--accent-line);
+        }
+
+        /* 收起成竖条时没有调宽的意义 */
+        .docx-nav.is-collapsed .docx-nav-resizer {
+            display: none;
+        }
+
+        html[data-theme="dark"] .docx-nav {
+            box-shadow:
+                0 0 0 0.5px var(--line),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                0 1px 2px rgba(0, 0, 0, 0.5),
+                0 2px 6px rgba(0, 0, 0, 0.4),
+                0 18px 48px rgba(0, 0, 0, 0.6);
+        }
+
+        /* 没有页 / 只有一页时整个侧栏收走，内容区占满 */
+        .docx-nav.is-empty,
+        .docx-nav.is-single {
+            display: none;
+        }
+
+        .docx-nav-head {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 6px 0 11px;
+            box-sizing: border-box;
+            border-bottom: 0.5px solid var(--line);
+        }
+
+        #nav-title {
+            flex: 1 1 auto;
+            min-width: 0;
+            font: 600 12px/1 var(--ui);
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .docx-nav-toggle {
+            flex: none;
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--sub);
+            cursor: pointer;
+            transition:
+                background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .docx-nav-toggle svg {
+            width: 12px;
+            height: 12px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: transform 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+
+        .docx-nav-toggle:hover {
+            background: var(--fill);
+            color: var(--ink);
+        }
+
+        .docx-nav-toggle:active {
+            transform: scale(0.94);
+        }
+
+        .docx-nav-toggle:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        .docx-nav-list {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            padding: 6px 6px 8px;
+            overflow: auto;
+            overscroll-behavior: contain;
+            /* 列表在出现/不出现滚动条时宽度不跳 */
+            scrollbar-gutter: stable;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .docx-nav-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .docx-nav-item {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            height: 32px;
+            padding: 0 9px;
+            box-sizing: border-box;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--sub);
+            font: 13px/1 var(--ui);
+            text-align: left;
+            cursor: pointer;
+            transition:
+                background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* 大纲模式的层级缩进（级别封顶 3 级） */
+        .docx-nav-item.lvl-2 {
+            padding-left: 19px;
+        }
+
+        .docx-nav-item.lvl-3 {
+            padding-left: 29px;
+        }
+
+        .docx-nav-item .t {
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 大纲条目右侧的页码角标 */
+        .docx-nav-item .pg {
+            flex: none;
+            color: var(--sub);
+            font-size: 11px;
+            line-height: 1;
+            opacity: 0.75;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .docx-nav-item:hover {
+            background: var(--fill);
+            color: var(--ink);
+        }
+
+        .docx-nav-item:active {
+            background: var(--line);
+        }
+
+        .docx-nav-item.on,
+        .docx-nav-item[aria-current="page"] {
+            background: var(--accent-soft);
+            color: var(--ink);
+            font-weight: 500;
+            box-shadow: inset 0 0 0 0.5px var(--accent-line);
+        }
+
+        .docx-nav-item:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        /* 收起：只剩一条 40px 竖条，切换按钮常驻在上，标题转成竖排书脊 */
+        .docx-nav.is-collapsed {
+            width: var(--nav-w-rail);
+        }
+
+        .docx-nav.is-collapsed .docx-nav-head {
+            flex: 1 1 auto;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            height: auto;
+            padding: 7px 0 10px;
+            border-bottom: 0;
+        }
+
+        /* 竖条里按钮放到最上面，拇指和视线都先碰到它 */
+        .docx-nav.is-collapsed .docx-nav-toggle {
+            order: -1;
+        }
+
+        .docx-nav.is-collapsed #nav-title {
+            flex: 0 1 auto;
+            min-height: 0;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font: 600 11px/1 var(--ui);
+            letter-spacing: 0.14em;
+            color: var(--sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: clip;
+        }
+
+        .docx-nav.is-collapsed .docx-nav-list {
+            display: none;
+        }
+
+        .docx-nav.is-collapsed .docx-nav-toggle svg {
+            transform: rotate(180deg);
+        }
+
+        /* ---------- 内容区 ---------- */
+
+        .docx-main {
+            position: relative;
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            overflow: hidden;
+        }
+
+        #root {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            min-height: 32px;
+            border: 3px solid transparent;
+            border-radius: 999px;
+            background-color: var(--scroll);
+            background-clip: content-box;
+        }
+
+        /* 加载 / 失败提示：一张安静的小卡片，成功时由脚本收走 */
+        #msg {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            z-index: 2;
+            transform: translate(-50%, -50%);
+            max-width: 70%;
+            padding: 10px 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--card);
+            color: var(--sub);
+            font: 13px/1.5 var(--ui);
+            text-align: center;
+            text-wrap: pretty;
+            box-shadow: 0 0 0 0.5px var(--line), 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 48px rgba(0, 0, 0, 0.1);
+        }
+
+        #msg[hidden] {
+            display: none !important;
+        }
+
+        /* ---------- 右下角缩放控件：浮在内容区上，不占滚动条、随滚动常驻 ---------- */
+
+        .docx-zoom {
+            position: absolute;
+            right: 18px;
+            bottom: 14px;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            height: 30px;
+            padding: 2px 3px;
+            box-sizing: border-box;
+            border-radius: 999px;
+            background: var(--card);
+            box-shadow:
+                0 0 0 0.5px var(--line),
+                0 1px 2px rgba(0, 0, 0, 0.06),
+                0 8px 22px -12px rgba(0, 0, 0, 0.3);
+            /* 静止时略透，压到文字上也不闷；一碰就实心 */
+            opacity: 0.82;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .docx-zoom[hidden] {
+            display: none;
+        }
+
+        .docx-zoom:hover,
+        .docx-zoom:focus-within {
+            opacity: 1;
+        }
+
+        html[data-theme="dark"] .docx-zoom {
+            box-shadow:
+                0 0 0 0.5px var(--line),
+                0 10px 26px -14px rgba(0, 0, 0, 0.72);
+        }
+
+        .docx-zoom button {
+            flex: none;
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--sub);
+            font: 400 15px/1 var(--ui);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition:
+                background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .docx-zoom button:hover {
+            background: var(--fill);
+            color: var(--ink);
+        }
+
+        .docx-zoom button:active {
+            transform: scale(0.92);
+        }
+
+        /* 焦点环画在按钮内侧（inset），免得 26px 的圆环顶出 30px 的胶囊 */
+        .docx-zoom button:focus-visible {
+            outline: none;
+            box-shadow: inset 0 0 0 2px var(--accent);
+        }
+
+        /* 中间的百分比：定宽、等宽数字，跳数时左边不抖 */
+        #docx-zoom-pct {
+            width: 52px;
+            color: var(--ink);
+            font-size: 11.5px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+        }
+
+        /* 处于「适应宽度」时给适应按钮一个轻微的强调（容器带 is-fit 或按钮 aria-pressed 都认） */
+        #docx-zoom-fit[aria-pressed="true"],
+        .docx-zoom.is-fit #docx-zoom-fit {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        /* docx-preview 自己会插样式，这里只把页面外观调成预览窗的灰底 + 白纸 */
+        .docx-wrapper {
+            background: transparent !important;
+            /* stretch 而不是 center：纸比内容区宽时贴左，横向滚动才够得到左边 */
+            align-items: stretch !important;
+            padding: 14px 12px !important;
+        }
+
+        /* 纸的宽度是文档自己的页面尺寸（A4 竖版约 794px），内容区更窄时会横向滚动。
+           想让整页铺满内容区，JS 里给 #root 设一个 0–1 的比例即可（不设就是原尺寸）：
+             root.style.setProperty("--docx-fit",
+               Math.min(1, (root.clientWidth - 24) / root.querySelector("section.docx").offsetWidth));
+           窗口尺寸或收起状态变化时重算一次就行。 */
+        .docx-wrapper > section.docx {
+            zoom: var(--docx-fit, 1);
+            margin: 0 auto 14px !important;
+            border-radius: 3px;
+            background: var(--paper);
+            box-shadow:
+                0 6px 24px rgba(0, 0, 0, 0.08),
+                0 0 0 0.5px var(--line);
+        }
+
+        /* ---------- 窄窗口 ---------- */
+
+        @media (max-width: 620px) {
+            :root {
+                --nav-w: 148px;
+            }
+
+            .docx-shell {
+                gap: 8px;
+                padding: 8px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .docx-nav,
+            .docx-nav-toggle,
+            .docx-nav-toggle svg,
+            .docx-nav-item,
+            .docx-zoom,
+            .docx-zoom button {
+                transition: none !important;
+            }
+
+            .docx-zoom button:active {
+                transform: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="docx-shell">
+    <aside id="nav" class="docx-nav" aria-label="文档导航">
+        <div class="docx-nav-head">
+            <span id="nav-title">页面</span>
+            <button id="nav-toggle" class="docx-nav-toggle" type="button"
+                    aria-label="显示或隐藏导航" aria-expanded="true"
+                    aria-controls="nav-list" title="显示或隐藏导航">
+                <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                    <path d="M7.6 2.6 4.2 6l3.4 3.4"/>
+                </svg>
+            </button>
+        </div>
+        <div id="nav-list" class="docx-nav-list" role="navigation" aria-label="文档目录"></div>
+        <div id="nav-resizer" class="docx-nav-resizer" role="separator" aria-orientation="vertical"
+             aria-label="拖拽调整导航宽度，双击恢复默认"></div>
+    </aside>
+    <div class="docx-main">
+        <div id="root"></div>
+        <div id="msg">正在排版…</div>
+        <div class="docx-zoom" id="docx-zoom" role="group" aria-label="缩放" hidden>
+            <button id="docx-zoom-out" type="button" aria-label="缩小">−</button>
+            <button id="docx-zoom-pct" type="button" aria-label="缩放比例"
+                    title="点击在「适应宽度 / 100%」之间切换">适合</button>
+            <button id="docx-zoom-in" type="button" aria-label="放大">＋</button>
+            <button id="docx-zoom-fit" type="button" aria-label="适应宽度" title="适应宽度">⤢</button>
+        </div>
+    </div>
+</div>
+<script type="module" src="/src/docx.js"></script>
+</body>
+</html>

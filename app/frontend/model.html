@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light"/>
+    <!-- 模型里可能带外链纹理：只允许本应用资源与 data/blob，避免预览时偷发网络请求 -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src blob:;">
+    <title>3D</title>
+    <style>
+        :root {
+            /* 和主窗卡片同一个底：3D 画布不再自己垫一层灰，卡片里看着是一整块 */
+            --bg: #ffffff;
+            --ui: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+            overflow: hidden;
+        }
+
+        /* 画布铺满，加载提示浮在上面 */
+        #c {
+            position: absolute;
+            inset: 0;
+            overscroll-behavior: none;
+        }
+
+        #c canvas {
+            display: block;
+        }
+
+        #msg {
+            position: absolute;
+            left: 50%;
+            bottom: 16px;
+            transform: translateX(-50%);
+            max-width: min(80%, 460px);
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(28, 28, 30, 0.82);
+            color: #fff;
+            font: 12px/1.4 var(--ui);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+            pointer-events: none;
+        }
+
+        #msg[hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<div id="c"></div>
+<div id="msg">加载中…</div>
+<script type="module" src="/src/model.js"></script>
+</body>
+</html>

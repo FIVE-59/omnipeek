@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<title>OmniPeek 菜单</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; }
+  body { font-family: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+    background:transparent;
+    color:#1d1d1f; -webkit-font-smoothing:antialiased; }
+
+  /* 圆角菜单卡片：窗口四角透明，形状由这里画。
+     背景必须全不透明——半透明会把背后窗口的关闭按钮「透」成菜单上有个 ×，
+     白卡片贴白背景时圆角也读不出来 */
+  .card { height:100%; display:flex; flex-direction:column;
+    background:#ffffff;
+    border-radius:14px; overflow:hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+
+  /* 身份条 */
+  .head { display:flex; align-items:center; gap:12px; padding:13px 16px 11px;
+    border-bottom:1px solid rgba(0,0,0,.06); }
+  .badge { width:34px; height:34px; border-radius:23%; flex:none;
+    background:linear-gradient(160deg,#3aa0ff 0%, #0a84ff 46%, #0064d6 100%);
+    display:grid; place-items:center;
+    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -3px 7px rgba(0,40,120,.35); }
+  .badge svg { width:19px; height:24px; }
+  .head .name { font-size:15px; font-weight:600; letter-spacing:-.01em; }
+  .head .ver { font-size:11px; color:#86868b; font-weight:500; margin-left:3px; letter-spacing:0; }
+  .head .status { font-size:11.5px; color:#6e6e73; margin-top:1px; display:flex; align-items:center; gap:5px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:#30d158; flex:none; }
+
+  /* 菜单项 */
+  .item { display:flex; align-items:center; gap:12px; height:42px; padding:0 12px; margin:2px 8px;
+    border-radius:11px; font-size:13.5px; cursor:pointer; user-select:none; }
+  .item:hover { background:rgba(0,113,227,.12); }
+  .item:active { background:rgba(0,113,227,.2); }
+  .micon { width:26px; height:26px; border-radius:7px; flex:none;
+    display:grid; place-items:center; color:#fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.12); }
+  .micon svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.9;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .mtext { flex:1; font-weight:400; letter-spacing:-.005em; }
+  .hint { font-size:11px; color:#86868b; font-weight:500; }
+  .sep { height:1px; background:rgba(0,0,0,.07); margin:5px 20px 5px 54px; }
+
+  .c-gray { background:#8e8e93; } .c-blue { background:#007aff; }
+  .c-mint { background:#30d158; } .c-orange { background:#ff9f0a; } .c-red { background:#ff453a; }
+
+  .item.danger { color:#ff3b30; }
+  .item.danger:hover { background:rgba(255,59,48,.1); }
+  .item.danger:active { background:rgba(255,59,48,.18); }
+
+  /* ===== 深色 ===== */
+  html[data-theme="dark"] .card { background:#1d1d1f;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  html[data-theme="dark"] .head { border-bottom-color:rgba(255,255,255,.08); }
+  html[data-theme="dark"] .head .status { color:#98989f; }
+  html[data-theme="dark"] .item:hover { background:rgba(10,132,255,.28); }
+  html[data-theme="dark"] .item:active { background:rgba(10,132,255,.4); }
+  html[data-theme="dark"] .micon { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.4); }
+  html[data-theme="dark"] .hint { color:#86868b; }
+  html[data-theme="dark"] .sep { background:rgba(255,255,255,.09); }
+  html[data-theme="dark"] .c-blue { background:#0a84ff; }
+  html[data-theme="dark"] .c-mint { background:#30d158; }
+  html[data-theme="dark"] .item.danger { color:#ff453a; }
+  html[data-theme="dark"] .item.danger:hover { background:rgba(255,69,58,.16); }
+  html[data-theme="dark"] .item.danger:active { background:rgba(255,69,58,.26); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.8 12h3M18.2 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.7 6.7a8 8 0 1 0 10.6 0"/></symbol>
+  </defs>
+</svg>
+
+<div class="card">
+  <div class="head">
+    <div class="badge"><svg viewBox="0 0 46 60"><path fill="#fff" d="M6.4 0H27L46 19V53.6A6.4 6.4 0 0 1 39.6 60H6.4A6.4 6.4 0 0 1 0 53.6V6.4A6.4 6.4 0 0 1 6.4 0Z"/><path fill="#b9dcff" d="M27 0L46 19L27 19Z"/></svg></div>
+    <div>
+      <div class="name">OmniPeek<span class="ver" id="ver"></span></div>
+      <div class="status"><span class="dot" id="dot"></span><span id="status-text">空格预览 · 运行中</span></div>
+    </div>
+  </div>
+
+  <div style="height:5px"></div>
+  <div class="item" id="m-settings">
+    <span class="micon c-gray"><svg><use href="#i-gear"/></svg></span>
+    <span class="mtext">设置…</span>
+    <span class="hint"></span>
+  </div>
+  <div class="item" id="m-formats">
+    <span class="micon c-blue"><svg><use href="#i-doc"/></svg></span>
+    <span class="mtext">支持格式…</span>
+    <span class="hint">451 种</span>
+  </div>
+  <div class="sep"></div>
+  <div class="item" id="m-pause">
+    <span class="micon c-mint" id="pause-icon"><svg><use href="#i-pause"/></svg></span>
+    <span class="mtext" id="pause-text">暂停空格预览</span>
+    <span class="hint"></span>
+  </div>
+  <div class="sep"></div>
+  <div class="item danger" id="m-quit">
+    <span class="micon c-red"><svg><use href="#i-power"/></svg></span>
+    <span class="mtext">退出 OmniPeek</span>
+    <span class="hint"></span>
+  </div>
+  <div style="flex:1"></div>
+</div>
+
+<script>
+  // 主题跟随放在内联脚本：不依赖 module/bindings 加载，窗口出现前就能定色（也避免闪白）
+  (function () {
+    try {
+      var saved = localStorage.getItem("omnipk-theme");
+      var dark =
+        saved === "dark" ||
+        ((saved === "system" || !saved) &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch (e) {
+      /* 环境异常时按浅色渲染 */
+    }
+  })();
+</script>
+<script type="module" src="./src/traymenu.js"></script>
+</body>
+</html>

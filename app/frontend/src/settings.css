@@ -1,0 +1,907 @@
+/* OmniPeek 设置 · 与预览窗共用一套 token、圆角、发丝线和三态
+   同样走「浅色纸面上的悬浮卡片」：12px 安全区、14px 卡片、10px 控件 */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f5f5f7;
+  --bg-grad: #f5f5f7;
+  --card: #ffffff;
+  --card-2: #fbfbfd;
+
+  --line: rgba(60, 60, 67, 0.12);
+  --line-strong: rgba(60, 60, 67, 0.2);
+  --hair: rgba(60, 60, 67, 0.13);
+
+  --text: #1d1d1f;
+  --sub: #565659;
+  --text-3: #6e6e73;
+  --sec-label: #6e6e73;
+
+  --accent: #0071e3;
+  --accent-soft: rgba(0, 113, 227, 0.14);
+  --primary: #0071e3;
+  --primary-hover: #0077ed;
+  --primary-active: #0066cc;
+
+  --danger: #d70015;
+  --danger-soft: rgba(215, 0, 21, 0.08);
+
+  --fill: rgba(120, 120, 128, 0.12);
+  --scroll: rgba(60, 60, 67, 0.26);
+  --switch-on: #34c759;
+
+  --radius: 18px;
+  --radius-ctl: 12px;
+  --radius-pill: 999px;
+  --frame: 12px;
+
+  /* 与预览窗同一套阴影与材质 */
+  --shadow:
+    0 0 0 0.5px var(--hair),
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 18px 48px rgba(0, 0, 0, 0.1);
+  --shadow-hi:
+    0 0 0 0.5px var(--hair),
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 6px 16px rgba(0, 0, 0, 0.07),
+    0 24px 56px rgba(0, 0, 0, 0.12);
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --bar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(252, 252, 254, 0.9) 100%);
+
+  --ui: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --bg-grad: #000000;
+  --card: #1d1d1f;
+  --card-2: #262628;
+
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --hair: rgba(255, 255, 255, 0.11);
+
+  --text: #f5f5f7;
+  --sub: #b6b6be;
+  --text-3: #9d9da5;
+  --sec-label: #9a9aa3;
+
+  --accent: #4c9aff;
+  --accent-soft: rgba(76, 154, 255, 0.22);
+  --primary: #0a6ee6;
+  --primary-hover: #1a7bf0;
+  --primary-active: #0660cc;
+
+  --danger: #ff6961;
+  --danger-soft: rgba(255, 105, 97, 0.14);
+
+  --fill: rgba(120, 120, 128, 0.24);
+  --scroll: rgba(235, 235, 245, 0.28);
+  --switch-on: #30d158;
+
+  --shadow:
+    0 0 0 0.5px var(--hair),
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 18px 48px rgba(0, 0, 0, 0.6);
+  --shadow-hi:
+    0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.45),
+    0 24px 56px rgba(0, 0, 0, 0.66);
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --bar-bg: linear-gradient(180deg, rgba(46, 46, 50, 0.96) 0%, rgba(30, 30, 33, 0.94) 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: transparent;
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 13px;
+  line-height: 20px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+/* 统一的键盘焦点：实心强调色描边，鼠标点击不出现 */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- 布局 */
+
+/* 窗口四周 12px 安全区，分组卡片之间 10px，卡片之间不共用边框 */
+.settings {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--frame);
+  background: var(--bg-grad);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.head {
+  flex: 0 0 auto;
+  position: relative;
+  padding: 8px 6px 0;
+}
+
+/* 自绘关闭按钮：无边框窗没有系统标题栏，右上角补一个 ×（拖拽区由 .head 整体承担） */
+.win-close {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  --wails-draggable: no-drag;
+  transition:
+    background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.win-close:hover {
+  background: rgba(120, 120, 128, 0.14);
+  color: var(--text);
+}
+
+.win-close:active {
+  background: rgba(120, 120, 128, 0.24);
+}
+
+.win-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.win-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+/* L1 超椭圆徽章：同色系细腻渐变 + 顶部玻璃高光 */
+.app-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 23%;
+  display: block;
+  object-fit: cover;
+  background: linear-gradient(160deg, #3aa0ff 0%, #0a84ff 46%, #0064d6 100%);
+  box-shadow:
+    0 8px 20px -6px rgba(0, 90, 200, 0.45),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 7px rgba(0, 40, 120, 0.35);
+}
+
+html[data-theme="dark"] .app-icon {
+  box-shadow:
+    0 8px 22px -6px rgba(10, 132, 255, 0.55),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -3px 7px rgba(0, 30, 90, 0.4);
+}
+
+/* E 产品页式大标题 */
+.app-name {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.022em;
+}
+
+.app-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--text-3);
+}
+
+/* 卡片横向的阴影留一点余量，滚动时不会被裁成硬边 */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* 两侧都留出滚动条的位置，卡片左右边距才是对称的 */
+  scrollbar-gutter: stable both-edges;
+  padding: 4px 8px 8px;
+}
+
+/* ---------------------------------------------------------------- 分组 */
+
+/* 分区标题：一小组设置的名字，压得很小、字距略开，像目录上的一行小字 */
+.sec-title {
+  margin: 18px 2px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.075em;
+  color: var(--sec-label);
+}
+
+.body > .sec-title:first-child {
+  margin-top: 2px;
+}
+
+.group {
+  margin: 0 0 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow), var(--card-hi);
+  overflow: hidden;
+}
+
+.group:last-of-type {
+  margin-bottom: 0;
+}
+
+/* 一组相关设置共用一张卡片：行与行之间垫一条比卡片外沿更轻的发丝线，
+   左边从文字列起始（跳过行图标），苹果系统设置的 inset 分隔 */
+.group.multi > .row {
+  position: relative;
+}
+
+.group.multi > .row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 61px;
+  right: 16px;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+/* E 行图标：31px 圆角小方块 + 苹果系统色 */
+.ricon {
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="dark"] .ricon {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.ricon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ricon.fill svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.ricon.c-green { background: #34c759; }
+.ricon.c-indigo { background: #5e5ce6; }
+.ricon.c-blue { background: #007aff; }
+.ricon.c-orange { background: #ff9f0a; }
+.ricon.c-pink { background: #ff375f; }
+.ricon.c-yellow { background: #ffd60a; color: #7a5c00; }
+.ricon.c-gray { background: #8e8e93; }
+.ricon.c-sky { background: #5ac8fa; }
+.ricon.c-mint { background: #30d158; }
+.ricon.c-purple { background: #bf5af2; }
+.ricon.c-red { background: #ff453a; }
+
+html[data-theme="dark"] .ricon.c-green { background: #30d158; }
+html[data-theme="dark"] .ricon.c-blue { background: #0a84ff; }
+html[data-theme="dark"] .ricon.c-sky { background: #64d2ff; }
+html[data-theme="dark"] .ricon.c-mint { background: #63e6a6; }
+html[data-theme="dark"] .ricon.c-red { background: #ff453a; }
+html[data-theme="dark"] .ricon.c-yellow { color: #5a4400; }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+}
+
+.row.column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+html[data-theme="dark"] .btn {
+  border-color: #38383a;
+}
+
+/* column 行：图标 + 文字先横排成一行 */
+.cline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19px;
+  letter-spacing: -0.01em;
+}
+
+.sub {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--sub);
+  text-wrap: pretty;
+}
+
+/* 说明里夹的那小段示例（如脱敏后的路径）：等宽、垫底，不打断正文节奏 */
+.sub code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--fill);
+  color: var(--text-3);
+  font-family: "SF Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- 开关 */
+
+.switch {
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 28px;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 轨道：关着时是一道很浅的灰槽，开着时换成一整块绿 */
+.knob {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(120, 120, 128, 0.26);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition:
+    background-color 180ms var(--spring),
+    box-shadow 180ms var(--spring);
+  pointer-events: none;
+}
+
+/* 滑块：顶面一点白高光、底下一层投影，看着是颗真的圆钮 */
+.knob::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #f6f6f9 100%);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 3px 6px rgba(0, 0, 0, 0.16),
+    0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  transition: transform 180ms var(--spring);
+}
+
+.switch input:checked + .knob {
+  background: var(--switch-on);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.1),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.switch input:checked + .knob::after {
+  transform: translateX(20px);
+}
+
+.switch input:focus-visible + .knob {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch input:active + .knob::after {
+  transform: scale(0.94);
+}
+
+.switch input:checked:active + .knob::after {
+  transform: translateX(20px) scale(0.94);
+}
+
+/* 拿不到后端值时整条开关先灰掉，仍然不响应点击 */
+.switch input:disabled {
+  cursor: default;
+}
+
+.switch input:disabled + .knob {
+  opacity: 0.45;
+}
+
+/* ---------------------------------------------------------------- 分段 */
+
+.seg {
+  display: flex;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 3px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.seg button {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--spring),
+    color 160ms var(--spring),
+    box-shadow 160ms var(--spring),
+    transform 160ms var(--spring);
+}
+
+.seg button:not(.on):hover {
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .seg button:not(.on):hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.seg button:active {
+  transform: scale(0.98);
+}
+
+.seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 选中的那块：一张真的浮起来的小卡片——顶面高光、四周一圈发丝、下面一层影 */
+.seg button.on {
+  background: linear-gradient(180deg, #ffffff 0%, #f7f8fc 100%);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow:
+    0 0 0 0.5px var(--hair),
+    0 1px 1px rgba(0, 0, 0, 0.06),
+    0 2px 5px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 #ffffff;
+}
+
+/* 深色下轨道本身是灰的，选中的那块要更亮才浮得起来 */
+html[data-theme="dark"] .seg button.on {
+  background: linear-gradient(180deg, #4c4c53 0%, #434348 100%);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 还没接上数据时整段禁用：不响应 hover，也不再放大 */
+.seg button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 只清掉未选中那几块的 hover 底色，别把选中的胶囊也抹掉 */
+.seg button:disabled:not(.on):hover {
+  background: transparent;
+  color: var(--sub);
+}
+
+/* ---------------------------------------------------------------- 只读数值 */
+
+/* 版本号、缓存占用这类只读信息：垫一层浅底当数值看，
+   和右侧按钮同一条中线，可选中复制 */
+.val {
+  flex: none;
+  max-width: 240px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--fill);
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+/* 数值 + 操作同一行的右侧组：不参与压缩，长文案交给左栏换行 */
+.cachectl {
+  flex: 0 0 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cachectl .val {
+  min-width: 0;
+  max-width: 200px;
+}
+
+/* ---------------------------------------------------------------- 按钮 */
+
+/* E 胶囊按钮 */
+.btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 17px;
+  border: 1px solid #d2d2d7;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--spring),
+    border-color 160ms var(--spring),
+    color 160ms var(--spring),
+    transform 160ms var(--spring);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--card-2);
+  border-color: var(--line-strong);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--fill);
+  transform: scale(0.98);
+}
+
+/* 路径还没读到等情况下不可点：整体压暗，光标不动，也不再响应 hover */
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn.primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: transparent;
+}
+
+.btn.primary:active:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.btn.danger {
+  border-color: rgba(215, 0, 21, 0.22);
+  color: var(--danger);
+}
+
+html[data-theme="dark"] .btn.danger {
+  border-color: rgba(255, 105, 97, 0.28);
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: rgba(215, 0, 21, 0.3);
+}
+
+html[data-theme="dark"] .btn.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: rgba(255, 105, 97, 0.36);
+}
+
+/* ---------------------------------------------------------------- 密码 */
+
+.pwrow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pwinput {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ctl);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  user-select: text;
+  transition:
+    border-color 160ms var(--spring),
+    box-shadow 160ms var(--spring);
+}
+
+.pwinput::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+
+.pwinput:hover {
+  border-color: var(--line-strong);
+}
+
+.pwinput:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.pwstate {
+  margin-top: 6px;
+  min-height: 16px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--sub);
+}
+
+/* ---------------------------------------------------------------- 日志 */
+
+/* 和「Office 文档密码」同一节奏：标题 + 说明，下面一行操作，再一行路径 */
+.logrow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* 路径条只读：等宽、可选中、单行省略，不是输入框 */
+.logpath {
+  margin-top: 8px;
+  padding: 0 10px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--sub);
+  font-family: "SF Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  cursor: text;
+}
+
+/* 路径还没读到时垫一个破折号，免得空条看着像坏了 */
+.logpath:empty::before {
+  content: "—";
+  color: var(--text-3);
+}
+
+/* ---------------------------------------------------------------- 底部 */
+
+/* 底部按钮也住一张浮起来的卡片，和主窗工具条同一种材质 */
+.foot {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  background: var(--bar-bg);
+  box-shadow: var(--shadow), var(--card-hi);
+}
+
+.foot .btn {
+  min-width: 76px;
+  justify-content: center;
+  border-color: var(--line);
+  background: var(--card);
+}
+
+.foot .btn:hover:not(:disabled) {
+  background: var(--card-2);
+  border-color: var(--line-strong);
+}
+
+.foot .btn.primary {
+  background: var(--primary);
+}
+
+.foot .btn.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: transparent;
+}
+
+/* 操作反馈：贴在底栏上方的浮条。
+   JS 只是反复写 textContent，元素常驻；这里用 fixed 让它不参与布局，
+   所以出现和消失都不会把页面顶一下 */
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  z-index: 5;
+  width: max-content;
+  max-width: 80vw;
+  height: 30px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: var(--radius-ctl);
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow:
+    0 0 0 0.5px var(--hair),
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    0 10px 26px rgba(0, 0, 0, 0.14);
+  transform: translate(-50%, 0);
+  animation: hint-rise 170ms var(--spring) both;
+  /* 反馈条常驻在内容上方：别挡住下面任何可点的东西 */
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 深色下换成更亮的浮面，否则和背景糊在一起 */
+html[data-theme="dark"] .hint {
+  background: var(--card-2);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    0 2px 8px rgba(0, 0, 0, 0.5),
+    0 12px 30px rgba(0, 0, 0, 0.62);
+}
+
+/* 没有提示时整个藏掉：JS 是先清文字再留白，
+   用淡出会留下一条空胶囊，所以这里直接不占位 */
+.hint:empty {
+  display: none;
+}
+
+/* 出现时轻轻抬一下，和窗口里其它材质同一节奏 */
+@keyframes hint-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 7px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---------------------------------------------------------------- 滚动条 */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: var(--scroll);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--line-strong);
+}
+
+/* ---------------------------------------------------------------- 降低动态 */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:active,
+  .seg button:active,
+  .switch input:active + .knob::after {
+    transform: none !important;
+  }
+}

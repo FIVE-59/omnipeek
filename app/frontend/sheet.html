@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light dark"/>
+    <title>Sheet</title>
+    <script>
+        /* 跟随预览窗的主题；单独打开时退回系统偏好 */
+        (function () {
+            var theme = '';
+            try {
+                var parentTheme = window.parent.document.documentElement.getAttribute('data-theme');
+                if (parentTheme === 'dark' || parentTheme === 'light') theme = parentTheme;
+            } catch (e) {
+                theme = '';
+            }
+            if (!theme) {
+                try {
+                    theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch (e) {
+                    theme = 'light';
+                }
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <style>
+        :root {
+            --bg: #f2f2f7;
+            --paper: #ffffff;
+            --card: #ffffff;
+            --zebra: #fafafc;
+            /* 表头底色：叠在 --card 实色上，吸顶时也不会透出下面的斑马纹 */
+            --thead: rgba(120, 120, 128, 0.08);
+            --text: #1c1c1e;
+            --sub: #5c5c62;
+            --text-3: #6b6b71;
+            --line: rgba(60, 60, 67, 0.12);
+            --line-strong: rgba(60, 60, 67, 0.2);
+            --fill: rgba(120, 120, 128, 0.12);
+            --fill-strong: rgba(120, 120, 128, 0.2);
+            --accent: #007aff;
+            --accent-soft: rgba(0, 122, 255, 0.12);
+            --scroll: rgba(60, 60, 67, 0.26);
+            --radius: 14px;
+            --ui: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+            color-scheme: light;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #1c1c1e;
+            --paper: #1c1c1e;
+            --card: #2c2c2e;
+            /* 卡片底色变浅后，斑马纹要跟着比卡片再亮一档才分得开 */
+            --zebra: #343436;
+            --thead: rgba(255, 255, 255, 0.06);
+            --text: #f2f2f7;
+            --sub: #b0b0b6;
+            --text-3: #9a9aa1;
+            --line: rgba(255, 255, 255, 0.12);
+            --line-strong: rgba(255, 255, 255, 0.22);
+            --fill: rgba(120, 120, 128, 0.24);
+            --fill-strong: rgba(120, 120, 128, 0.36);
+            --accent: #4c9aff;
+            --accent-soft: rgba(76, 154, 255, 0.2);
+            --scroll: rgba(235, 235, 245, 0.28);
+            color-scheme: dark;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+        }
+
+        body {
+            font: 13px/1.5 var(--ui);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 顶部工作表胶囊：和主窗的 .sheettabs 同一套比例 */
+        #tabs {
+            height: 36px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 10px;
+            box-sizing: border-box;
+            overflow-x: auto;
+            overflow-y: hidden;
+            overscroll-behavior-x: contain;
+            border-bottom: 1px solid var(--line);
+            scrollbar-width: none;
+        }
+
+        #tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            flex: none;
+            height: 26px;
+            padding: 0 10px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            background: var(--fill);
+            color: var(--sub);
+            font: 500 12px/1 var(--ui);
+            white-space: nowrap;
+            cursor: pointer;
+            transition:
+                background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .tab:hover {
+            background: var(--fill-strong);
+            color: var(--text);
+        }
+
+        .tab:active {
+            background: var(--fill-strong);
+        }
+
+        .tab:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        .tab.on {
+            background: var(--paper);
+            border-color: var(--accent);
+            color: var(--text);
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        #wrap {
+            position: absolute;
+            top: 36px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            background: var(--bg);
+        }
+
+        /* 表格卡片：和主窗白纸卡片同一套（14px 圆角 + 0.5px 发丝边 + 分层阴影）。
+           margin 而不是给 #wrap 加 padding：padding 会在吸顶表头上方留一条能看到
+           滚动内容的缝，margin 不会。overflow 用 clip：不像 hidden 那样建立滚动容器，
+           所以 th 的 sticky 仍以 #wrap 为参照，同时圆角能裁住表头底色。 */
+        .sheet-card {
+            width: max-content;
+            min-width: calc(100% - 24px);
+            margin: 12px;
+            box-sizing: border-box;
+            border-radius: var(--radius);
+            background: var(--card);
+            box-shadow:
+                0 0 0 0.5px var(--line),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 1px 2px rgba(0, 0, 0, 0.05),
+                0 2px 6px rgba(0, 0, 0, 0.06),
+                0 18px 48px rgba(0, 0, 0, 0.1);
+            overflow: clip;
+        }
+
+        html[data-theme="dark"] .sheet-card {
+            box-shadow:
+                0 0 0 0.5px var(--line),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                0 1px 2px rgba(0, 0, 0, 0.5),
+                0 2px 6px rgba(0, 0, 0, 0.4),
+                0 18px 48px rgba(0, 0, 0, 0.6);
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            min-height: 32px;
+            border: 3px solid transparent;
+            border-radius: 999px;
+            background-color: var(--scroll);
+            background-clip: content-box;
+        }
+
+        table {
+            /* separate + 0 spacing：吸顶表头的边框不会被滚动带走 */
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 100%;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        th,
+        td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            white-space: nowrap;
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        th {
+            /* sticky 交给 #wrap 的滚动区；卡片用 overflow: clip 不抢这个参照 */
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            /* 两层背景：--thead 色调压在不透明的 --card 上，滚动时下面的行透不出来 */
+            background: linear-gradient(var(--thead), var(--thead)), var(--card);
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 1px solid var(--line-strong);
+        }
+
+        td {
+            color: var(--text);
+        }
+
+        tbody tr:nth-child(even) td {
+            background: var(--zebra);
+        }
+
+        tbody tr:hover td {
+            background: var(--fill);
+        }
+
+        td.num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #msg {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 70%;
+            padding: 10px 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--card);
+            color: var(--sub);
+            font: 13px/1.5 var(--ui);
+            text-align: center;
+            text-wrap: pretty;
+            box-shadow: 0 0 0 0.5px var(--line), 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 48px rgba(0, 0, 0, 0.1);
+        }
+
+        #msg[hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<div id="tabs"></div>
+<div id="wrap"></div>
+<div id="msg">读取中…</div>
+<script type="module" src="/src/sheet.js"></script>
+</body>
+</html>

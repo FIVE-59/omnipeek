@@ -1,0 +1,38 @@
+# 构建产物
+app/bin/
+app/frontend/dist/
+app/frontend/node_modules/
+app/.task/
+app/frontend/.bindings-tmp-*/
+app/*.exe
+*.syso
+
+# 打包输出（历史版本归档也在这里）
+release/
+
+# 本地笔记：设计/选型/交互规格，不随仓库发布
+/docs/
+
+# 日志 / 临时截图
+/*.log
+/*.png
+*.tmp
+
+# 工具中断时留下的临时文件（形如 main.go.1837462910）
+*.go.[0-9]*
+*.js.[0-9]*
+*.css.[0-9]*
+*.html.[0-9]*
+*.json.[0-9]*
+*.md.[0-9]*
+
+# 编辑器
+# 本地全格式测试集（gentestset 生成，含本机字体/系统 exe，不入库）
+/testSet/
+
+.vscode/
+.idea/
+
+# 本地设计稿与工具产物，不入库
+.design/
+.trae-html-share-packages/
