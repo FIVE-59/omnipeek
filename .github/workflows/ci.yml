@@ -158,3 +158,34 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "上传附件失败" }
 
           gh release view $tag --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size}]}'
+
+      # GitHub 侧的应用内更新清单：sha256 必须对应 CI 实际构建出的 setup.exe
+      # （与 Gitee 手动构建的产物哈希不同，所以两边各维护自己的 update.json）
+      - name: Refresh GitHub update manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $ver = (Get-Content app/build/windows/info.json -Raw -Encoding UTF8 | ConvertFrom-Json).fixed.product_version
+          $setup = Get-ChildItem release -Recurse -File -Filter "OmniPeek-$ver-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "找不到 OmniPeek-$ver-setup.exe" }
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          $old = Get-Content update.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $ghURL = "https://github.com/${{ github.repository }}/releases/download/v$ver/OmniPeek-$ver-setup.exe"
+          $manifest = [ordered]@{
+            version = $ver
+            notes   = $old.notes
+            url     = $ghURL
+            urls    = @($ghURL)
+            sha256  = $hash
+          } | ConvertTo-Json
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'update.json'), $manifest, (New-Object System.Text.UTF8Encoding($false)))
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add update.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'update.json 无需变更'; exit 0 }
+          git commit -m "chore: refresh update manifest for v$ver [skip ci]"
+          git push origin HEAD:main
