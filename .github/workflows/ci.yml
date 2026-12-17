@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  NODE_VERSION: '22'
+  WAILS_VERSION: 'v3.1.0'
+
+jobs:
+  test:
+    name: Go tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      # app/main.go embeds frontend/dist，先构建前端再跑 go test ./...
+      - name: Build frontend
+        working-directory: app/frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Go test
+        working-directory: app
+        run: go test ./... -count=1
+
+  build:
+    name: Windows build & package
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      # package.ps1 会把 $USERPROFILE\go\bin 加进 PATH，wails3 装在这里
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Check tag matches product version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ver = (Get-Content app/build/windows/info.json -Raw -Encoding UTF8 | ConvertFrom-Json).fixed.product_version
+          if ("v$ver" -cne "${{ github.ref_name }}") {
+            throw "tag ${{ github.ref_name }} 与 app/build/windows/info.json 的 product_version ($ver) 不一致"
+          }
+
+      - name: Package (zip + setup.exe)
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1
+
+      - name: List artifacts
+        shell: pwsh
+        run: Get-ChildItem release -File | Select-Object Name, Length | Format-Table -AutoSize
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omnipeek-windows
+          path: |
+            release/OmniPeek-*-win-x64.zip
+            release/OmniPeek-*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: omnipeek-windows
+          path: release
+
+      - name: Create or update release and upload assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $ver = (Get-Content app/build/windows/info.json -Raw -Encoding UTF8 | ConvertFrom-Json).fixed.product_version
+          $tag = "v$ver"
+          $setup = Get-ChildItem release -Recurse -File -Filter "OmniPeek-$ver-setup.exe" | Select-Object -First 1
+          $zip = Get-ChildItem release -Recurse -File -Filter "OmniPeek-$ver-win-x64.zip" | Select-Object -First 1
+          if (-not $setup -or -not $zip) { throw "release 目录里缺少 OmniPeek-$ver 的安装包或 zip" }
+
+          # 更新说明取自 CHANGELOG.md 对应版本条目
+          $changelog = Get-Content CHANGELOG.md -Raw -Encoding UTF8
+          $m = [regex]::Match($changelog, "(?ms)^- \*\*$([regex]::Escape($ver))\*\*：(?<body>.*?)(?=^- \*\*|\z)")
+          $body = if ($m.Success) { $m.Groups['body'].Value.Trim() } else { '体验与稳定性改进' }
+          $notes = @"
+          ## OmniPeek $tag
+
+          $body
+
+          ### 下载
+
+          - **安装版**：``OmniPeek-$ver-setup.exe``（每用户安装免管理员，覆盖升级保留设置）
+          - **便携版**：``OmniPeek-$ver-win-x64.zip``
+          - **源码**：见下方自动生成的 Source code 压缩包
+
+          仅支持 Windows 10/11 x64。完整更新记录见 [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)。
+          "@
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          [IO.File]::WriteAllText($notesPath, $notes, (New-Object System.Text.UTF8Encoding($false)))
+
+          $null = gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --title "OmniPeek $tag" --notes-file $notesPath
+          } else {
+            gh release create $tag --title "OmniPeek $tag" --notes-file $notesPath --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { throw "创建/更新 Release 失败" }
+
+          gh release upload $tag $setup.FullName $zip.FullName --clobber
+          if ($LASTEXITCODE -ne 0) { throw "上传附件失败" }
+
+          gh release view $tag --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size}]}'
