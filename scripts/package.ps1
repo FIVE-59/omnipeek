@@ -13,7 +13,8 @@
 
 param(
     [switch]$SkipBuild,
-    [string]$Notes = "体验与稳定性改进" # update.json 里的更新说明，发版前可改
+    [string]$Notes = "体验与稳定性改进", # update.json 里的更新说明，发版前可改
+    [string]$GitHubRepo = "https://github.com/FIVE-59/omnipeek" # 备用下载源（GitHub 仓库地址）
 )
 
 $ErrorActionPreference = 'Stop'
@@ -92,14 +93,18 @@ $setupMb = [math]::Round((Get-Item $setup).Length / 1MB, 2)
 Write-Host "packaged: $setup ($setupMb MB)"
 Write-Host "sha256:   $setupHash"
 
-# update.json：发版时把它提交到仓库根，setup.exe 传到 Gitee Releases（tag v<版本>）
+# update.json：发版时把它提交到仓库根，setup.exe 同时传 Gitee / GitHub Releases（tag v<版本>）
+# url 给旧版客户端兼容（Gitee 主地址）；urls 是新版多源列表，按顺序回退。
+$giteeURL  = "https://gitee.com/FIVE59/omnipeek/releases/download/v$ver/OmniPeek-$ver-setup.exe"
+$githubURL = "$($GitHubRepo.TrimEnd('/'))/releases/download/v$ver/OmniPeek-$ver-setup.exe"
 $updateJson = [ordered]@{
     version = $ver
     notes   = $Notes
-    url     = "https://gitee.com/FIVE59/omnipeek/releases/download/v$ver/OmniPeek-$ver-setup.exe"
+    url     = $giteeURL
+    urls    = @($giteeURL, $githubURL)
     sha256  = $setupHash.ToLower()
 } | ConvertTo-Json
 # 无 BOM 写出（PS5 的 -Encoding UTF8 会带 BOM，Go 的 json 解码不认）
 [System.IO.File]::WriteAllText((Join-Path $dir 'update.json'), $updateJson, (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "update.json -> $dir（提交到仓库根 + setup 传 Gitee Release 即启用应用内更新）"
+Write-Host "update.json -> $dir（提交到 Gitee/GitHub 仓库根 + setup 传两处 Release 即启用应用内更新）"
 exit 0

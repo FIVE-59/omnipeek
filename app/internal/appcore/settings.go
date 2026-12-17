@@ -541,7 +541,7 @@ func (s *SettingsService) SetTheme(theme string) {
 }
 
 // Version 给设置页显示用。
-const AppVersion = "0.6.25"
+const AppVersion = "0.6.26"
 
 func (s *SettingsService) Version() string {
 	return AppVersion

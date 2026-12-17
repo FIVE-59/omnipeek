@@ -1,12 +1,12 @@
 {
 	"fixed": {
-		"file_version": "0.6.25",
-		"product_version": "0.6.25"
+		"file_version": "0.6.26",
+		"product_version": "0.6.26"
 	},
 	"info": {
 		"0409": {
-			"FileVersion": "0.6.25",
-			"ProductVersion": "0.6.25",
+			"FileVersion": "0.6.26",
+			"ProductVersion": "0.6.26",
 			"CompanyName": "FIVE59",
 			"FileDescription": "OmniPeek 空格快速预览",
 			"LegalCopyright": "Copyright (c) 2026 FIVE59. Apache-2.0",

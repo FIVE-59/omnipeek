@@ -2,6 +2,7 @@ import { renderAsync } from "docx-preview";
 import { LogClient, ReportLatency } from "../wailsjs/go/main/App";
 import { friendlyErr } from "./friendly.js";
 import { setupDocxNav } from "./docx-nav.js";
+import { prepareDocx, paginateDocx } from "./docx-enhance.js";
 
 const params = new URLSearchParams(location.search);
 let url = params.get("url") || "";
@@ -34,10 +35,24 @@ async function load(nextUrl, nextName) {
         const buf = await res.arrayBuffer();
         if (seq !== loadSeq) return; // 已经换成别的文件了，别拿旧结果盖上去
 
+        /* 预处理 docx XML：主题/中文字体解析、表格列宽与缩进、行距/缩进字符单位换算；
+           失败就退回原始文件，保证至少能像以前一样渲染 */
+        let prepared = buf;
+        try {
+            prepared = await prepareDocx(buf);
+        } catch (e) {
+            try {
+                LogClient("warn", "docx enhance failed name=" + name + ": " + String((e && e.message) || e));
+            } catch (_) {
+                /* 纯浏览器调试时没有绑定 */
+            }
+        }
+        if (seq !== loadSeq) return;
+
         /* 先排到游离节点里，成功后再整体换上去：
            这样中途换文件时，慢的那次不会把后一个文档覆盖掉 */
         const page = document.createElement("div");
-        await renderAsync(buf, page, null, {
+        await renderAsync(prepared, page, null, {
             className: "docx",
             inWrapper: true,
             breakPages: true,
@@ -51,6 +66,17 @@ async function load(nextUrl, nextName) {
         if (seq !== loadSeq) return;
 
         root.replaceChildren(...page.childNodes);
+        /* 按页面高度重新分页（docx-preview 只在 Word 存了分页标记的地方断页，
+           没有标记的长段落/跨页表格会溢出被裁掉） */
+        try {
+            paginateDocx(root);
+        } catch (e) {
+            try {
+                LogClient("warn", "docx paginate failed name=" + name + ": " + String((e && e.message) || e));
+            } catch (_) {
+                /* 纯浏览器调试时没有绑定 */
+            }
+        }
         msg.hidden = true;
 
         teardownNav = setupDocxNav({

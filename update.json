@@ -1,6 +1,10 @@
 {
-    "version":  "0.6.25",
-    "notes":  "修复同一文件重复按空格预览时窗口变空白",
-    "url":  "https://gitee.com/FIVE59/omnipeek/releases/download/v0.6.25/OmniPeek-0.6.25-setup.exe",
-    "sha256":  "c586e5dbf355fb76a52ccd46f8e81726492d27755bb206e81b02a0e6bb1bd164"
+    "version":  "0.6.26",
+    "notes":  "Word 预览优化与大纲折叠；修复悬停优先；支持双源更新",
+    "url":  "https://gitee.com/FIVE59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe",
+    "urls":  [
+                 "https://gitee.com/FIVE59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe",
+                 "https://github.com/FIVE-59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe"
+             ],
+    "sha256":  "88ddf69397df63aaa42a788bf25ec565fb4356f98a7d39b02fddf67d55083ec6"
 }

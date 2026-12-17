@@ -2,7 +2,7 @@
 
 Windows 文件空格键快速预览工具。
 
-> v0.6.25 · Go + Wails v3 + WebView2 · Apache-2.0 · 目前仅支持 Windows
+> v0.6.26 · Go + Wails v3 + WebView2 · Apache-2.0 · 目前仅支持 Windows
 
 ## 特性
 

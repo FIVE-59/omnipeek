@@ -117,9 +117,36 @@ export function setupDocxNav({ root, nav, list, toggle, title, resizer }) {
     });
     const outlineMode = entries.length > 0;
 
+    // 折叠状态只在本篇文档的这次 setup 里有效；换文档重建列表时自然重置
+    const collapsed = new Set();
+    const parents = new Array(entries.length).fill(-1);
+    const hasChildren = new Array(entries.length).fill(false);
+    const hiddenFlags = new Array(entries.length).fill(false);
+    let activeIndex = 0;
+
+    if (outlineMode) {
+        // 父标题：栈里只留缩进更浅的祖先，遇到同级或更浅的标题就弹出。
+        // 跳级（如 1→3）和连续同级标题都按这个规则归位；层级沿用封顶后的 lvl
+        const stack = [];
+        entries.forEach((e, i) => {
+            while (stack.length && entries[stack[stack.length - 1]].lvl >= e.lvl) stack.pop();
+            if (stack.length) {
+                const p = stack[stack.length - 1];
+                parents[i] = p;
+                hasChildren[p] = true;
+            }
+            stack.push(i);
+        });
+    }
+
     const items = [];
+    const rows = [];
+    const carets = [];
     if (outlineMode) {
         entries.forEach((e, i) => {
+            const row = document.createElement("div");
+            row.className = `docx-nav-row lvl-${e.lvl}`;
+
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = `docx-nav-item lvl-${e.lvl}`;
@@ -137,8 +164,33 @@ export function setupDocxNav({ root, nav, list, toggle, title, resizer }) {
                 setActive(i);
                 if (window.matchMedia("(max-width: 620px)").matches) setCollapsed(true);
             });
-            list.appendChild(btn);
+            row.appendChild(btn);
+
+            // 折叠按钮与条目按钮是兄弟节点，不把 button 嵌进 button
+            let caret = null;
+            if (hasChildren[i]) {
+                caret = document.createElement("button");
+                caret.type = "button";
+                caret.className = "docx-nav-caret";
+                caret.setAttribute("aria-expanded", "true");
+                caret.setAttribute("aria-label", `折叠「${e.text}」的子标题`);
+                caret.title = "折叠子标题";
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("viewBox", "0 0 12 12");
+                svg.setAttribute("aria-hidden", "true");
+                svg.setAttribute("focusable", "false");
+                const icon = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                icon.setAttribute("d", "M2.6 4.2 6 7.6l3.4-3.4");
+                svg.appendChild(icon);
+                caret.appendChild(svg);
+                caret.addEventListener("click", () => toggleCollapse(i));
+                row.appendChild(caret);
+            }
+
+            carets[i] = caret;
+            rows.push(row);
             items.push(btn);
+            list.appendChild(row);
         });
         if (title) title.textContent = "大纲";
     } else {
@@ -157,28 +209,72 @@ export function setupDocxNav({ root, nav, list, toggle, title, resizer }) {
                 setActive(i);
                 if (window.matchMedia("(max-width: 620px)").matches) setCollapsed(true);
             });
-            list.appendChild(btn);
+            rows.push(btn);
             items.push(btn);
+            list.appendChild(btn);
         });
         if (title) title.textContent = `页面 ${sections.length}`;
         if (sections.length <= 1) nav.classList.add("is-single");
     }
 
-    function setActive(index) {
+    // 被折叠隐藏的条目不参与高亮与列表内居中；高亮落在折叠里时挂到最近的可见祖先
+    function visibleIndex(i) {
+        let cur = i;
+        while (cur !== -1 && hiddenFlags[cur]) cur = parents[cur];
+        return cur === -1 ? 0 : cur;
+    }
+
+    function applyActive() {
+        const shown = visibleIndex(activeIndex);
         items.forEach((btn, i) => {
-            const on = i === index;
+            const on = i === shown;
             btn.classList.toggle("on", on);
+            if (rows[i] !== btn) rows[i].classList.toggle("on", on);
             if (on) btn.setAttribute("aria-current", "true");
             else btn.removeAttribute("aria-current");
         });
-        const active = items[index];
-        if (active && list.scrollHeight > list.clientHeight) {
-            const top = active.offsetTop;
-            const bottom = top + active.offsetHeight;
-            if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight) {
-                list.scrollTop = top - list.clientHeight / 2 + active.offsetHeight / 2;
-            }
+        const active = rows[shown];
+        if (!active || active.hidden) return;
+        if (list.scrollHeight <= list.clientHeight) return;
+        const listRect = list.getBoundingClientRect();
+        const activeRect = active.getBoundingClientRect();
+        const top = activeRect.top - listRect.top + list.scrollTop;
+        const bottom = top + activeRect.height;
+        if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight) {
+            list.scrollTop = Math.max(0, Math.round(top - list.clientHeight / 2 + activeRect.height / 2));
         }
+    }
+
+    function setActive(index) {
+        activeIndex = index;
+        applyActive();
+    }
+
+    function updateCaret(i) {
+        const caret = carets[i];
+        if (!caret) return;
+        const isCollapsed = collapsed.has(i);
+        caret.setAttribute("aria-expanded", String(!isCollapsed));
+        caret.setAttribute("aria-label", `${isCollapsed ? "展开" : "折叠"}「${entries[i].text}」的子标题`);
+        caret.title = isCollapsed ? "展开子标题" : "折叠子标题";
+    }
+
+    function refreshOutline() {
+        if (!outlineMode) return;
+        for (let i = 0; i < rows.length; i++) {
+            const p = parents[i];
+            const hide = p !== -1 && (hiddenFlags[p] || collapsed.has(p));
+            hiddenFlags[i] = hide;
+            rows[i].hidden = hide;
+        }
+        applyActive();
+    }
+
+    function toggleCollapse(i) {
+        if (collapsed.has(i)) collapsed.delete(i);
+        else collapsed.add(i);
+        updateCaret(i);
+        refreshOutline();
     }
 
     // 滚动跟随：找视口顶部上方最近的那个标题（Word 导航窗格的行为）
