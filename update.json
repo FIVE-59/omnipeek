@@ -1,10 +1,9 @@
 {
-    "version":  "0.6.26",
-    "notes":  "Word 预览优化与大纲折叠；修复悬停优先；支持双源更新",
-    "url":  "https://gitee.com/FIVE59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe",
-    "urls":  [
-                 "https://gitee.com/FIVE59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe",
-                 "https://github.com/FIVE-59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe"
-             ],
-    "sha256":  "88ddf69397df63aaa42a788bf25ec565fb4356f98a7d39b02fddf67d55083ec6"
+  "version": "0.6.26",
+  "notes": "Word 预览优化与大纲折叠；修复悬停优先；支持双源更新",
+  "url": "https://github.com/FIVE-59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe",
+  "urls": [
+    "https://github.com/FIVE-59/omnipeek/releases/download/v0.6.26/OmniPeek-0.6.26-setup.exe"
+  ],
+  "sha256": "3682621be05708c7ed5c37af6d564d7be338d368f20f6484a1d7ac2bed8e0a49"
 }
